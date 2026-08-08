@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'shop:home' %}">Home</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Image -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <img src="{{ product.image.url }}" class="card-img-top img-fluid" alt="{{ product.name }}"
+                    style="object-fit: cover; height: 400px;">
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <h1 class="h2 mb-2">{{ product.name }}</h1>
+
+            <!-- ⭐ Average Rating -->
+            <p class="mb-2 text-warning">
+                {% with avg=product.average_rating %}
+                    {% for _ in "12345"|make_list %}
+                        {% if forloop.counter <= avg %}
+                            ★
+                        {% else %}
+                            ☆
+                        {% endif %}
+                    {% endfor %}
+                    <span class="text-dark">({{ avg }})</span>
+                {% endwith %}
+            </p>
+
+
+            <p class="text-muted mb-3">
+                <i class="fas fa-calendar-alt me-2"></i>
+                Added on {{ product.created|date:"F d, Y" }}
+            </p>
+
+            <div class="mb-4">
+                <h2 class="h4 mb-3">Description</h2>
+                <p class="text-muted">{{ product.description }}</p>
+            </div>
+
+            <div class="mb-4">
+                <span class="h3 text-primary">${{ product.price }}</span>
+            </div>
+
+            <!-- Add to Cart Form -->
+            <form action="{% url 'cart:cart_add' product.id %}" method="post" class="mb-4">
+                {% csrf_token %}
+                <div class="row align-items-center g-3">
+                    <div class="col-auto">
+                        {{ form }}
+                    </div>
+                    <div class="col">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-shopping-cart me-2"></i>Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Additional Info -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="h5 mb-3">Product Details</h3>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Free shipping
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Available in stock
+                        </li>
+                        <li>
+                            <i class="fas fa-check text-success me-2"></i>
+                            Secure payment
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================= -->
+    <!-- Reviews Section -->
+    <!-- ========================= -->
+    <div class="row mt-5">
+        <div class="col-lg-8">
+            <h3 class="mb-4">Customer Reviews</h3>
+
+            {% if reviews %}
+                {% for review in reviews %}
+                    <div class="border rounded p-3 mb-3">
+                        <strong>{{ review.user }}</strong>
+                        <span class="text-warning">{{ review.rating }}/5 ★</span>
+                        <p class="mb-1 mt-2">{{ review.comment }}</p>
+                        <small class="text-muted">{{ review.created_at|date:"F d, Y H:i" }}</small>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-8 mt-4">
+            {% if user.is_authenticated %}
+                <h4>Leave a Review</h4>
+                <form method="post" class="border p-4 rounded shadow-sm bg-light">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        {{ review_form.rating.label_tag }}<br>
+                        {{ review_form.rating }}
+                    </div>
+                    <div class="mb-3">
+                        {{ review_form.comment.label_tag }}
+                        {{ review_form.comment }}
+                    </div>
+                    <button type="submit" class="btn btn-success">Submit Review</button>
+                </form>
+            {% else %}
+                <p class="text-muted">You must <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">log in</a> to leave a review.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
