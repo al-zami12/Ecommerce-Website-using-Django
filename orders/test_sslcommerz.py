@@ -1,0 +1,229 @@
+"""Tests for the SSLCOMMERZ gateway.
+
+No request leaves the machine: the two HTTP helpers in orders.gateways are
+replaced with fakes that record what was sent and return canned answers in the
+shape SSLCOMMERZ's API uses.
+"""
+
+from decimal import Decimal
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from orders import gateways
+from orders.models import Order, OrderItem, Payment
+
+STORE_ID = 'teststore01'
+STORE_PASSWORD = 'teststore01@ssl'
+
+
+@pytest.fixture(autouse=True)
+def sslcommerz_settings(settings):
+    settings.PAYMENT_GATEWAY = 'orders.gateways.SslcommerzGateway'
+    settings.SSLCOMMERZ_STORE_ID = STORE_ID
+    settings.SSLCOMMERZ_STORE_PASSWORD = STORE_PASSWORD
+    settings.SSLCOMMERZ_SANDBOX = True
+    settings.SSLCOMMERZ_CURRENCY = 'BDT'
+
+
+@pytest.fixture
+def order(db, user, product):
+    order = Order.objects.create(user=user)
+    OrderItem.objects.create(order=order, product=product, price=product.price, quantity=2)
+    return order
+
+
+@pytest.fixture
+def fake_api(monkeypatch):
+    """Stand-in for SSLCOMMERZ. Set `session` and `validation` to change its answers."""
+
+    class FakeApi:
+        session = {'status': 'SUCCESS', 'GatewayPageURL': 'https://sandbox.sslcommerz.com/EasyCheckOut/abc'}
+        validation = None
+        validation_error = False
+        posts = []
+        gets = []
+
+        def post_form(self, url, fields):
+            self.posts.append((url, fields))
+            return self.session
+
+        def get_json(self, url, params):
+            self.gets.append((url, params))
+            if self.validation_error:
+                raise gateways.GatewayError('down')
+            return self.validation
+
+    api = FakeApi()
+    api.posts, api.gets = [], []
+    monkeypatch.setattr(gateways, '_post_form', api.post_form)
+    monkeypatch.setattr(gateways, '_get_json', api.get_json)
+    return api
+
+
+def start_payment(client, user, order):
+    client.force_login(user)
+    return client.post(reverse('orders:payment', args=[order.id]))
+
+
+def valid_answer(payment, **overrides):
+    answer = {
+        'status': 'VALID',
+        'tran_id': payment.token,
+        'amount': f'{payment.amount:.2f}',
+        'currency': 'BDT',
+        'bank_tran_id': 'BANK123',
+    }
+    answer.update(overrides)
+    return answer
+
+
+class TestStart:
+    def test_redirects_to_the_hosted_payment_page(self, client, user, order, fake_api):
+        response = start_payment(client, user, order)
+
+        assert response.status_code == 302
+        assert response.url == fake_api.session['GatewayPageURL']
+
+    def test_sends_the_server_side_amount_and_credentials(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+
+        url, fields = fake_api.posts[0]
+        payment = Payment.objects.get()
+        assert url == 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php'
+        assert fields['total_amount'] == '39.98'
+        assert fields['currency'] == 'BDT'
+        assert fields['tran_id'] == payment.token
+        assert fields['store_id'] == STORE_ID
+        assert fields['store_passwd'] == STORE_PASSWORD
+        assert fields['success_url'] == 'http://testserver' + reverse('orders:sslcommerz_return')
+
+    def test_live_mode_uses_the_live_host(self, client, user, order, fake_api, settings):
+        settings.SSLCOMMERZ_SANDBOX = False
+
+        start_payment(client, user, order)
+
+        assert fake_api.posts[0][0] == 'https://securepay.sslcommerz.com/gwprocess/v4/api.php'
+
+    def test_a_refused_session_returns_to_the_order(self, client, user, order, fake_api):
+        fake_api.session = {'status': 'FAILED', 'failedreason': 'Store Credential Error'}
+
+        response = start_payment(client, user, order)
+
+        assert response.url == reverse('orders:detail', args=[order.id])
+        assert Payment.objects.get().status == Payment.Status.FAILED
+        order.refresh_from_db()
+        assert order.status is False
+
+
+class TestReturn:
+    def test_accepts_a_cross_site_post_without_csrf(self, user, order, fake_api):
+        client = Client(enforce_csrf_checks=True)
+        start_payment(client, user, order)
+
+        response = client.post(reverse('orders:sslcommerz_return'), {
+            'val_id': 'VAL1', 'tran_id': 'T1', 'amount': '0.01', 'status': 'VALID',
+        })
+
+        assert response.status_code == 302
+        assert response.url == reverse('orders:verify') + '?val_id=VAL1&tran_id=T1'
+
+    def test_forwards_nothing_but_the_ids(self, client, fake_api):
+        response = client.post(reverse('orders:sslcommerz_return'), {'status': 'CANCELLED', 'amount': '1'})
+
+        assert response.url == reverse('orders:verify') + '?'
+
+
+class TestVerify:
+    def test_valid_payment_marks_the_order_paid(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        payment = Payment.objects.get()
+        fake_api.validation = valid_answer(payment)
+
+        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        order.refresh_from_db()
+        payment.refresh_from_db()
+        assert order.status is True
+        assert payment.status == Payment.Status.PAID
+        assert payment.reference == 'BANK123'
+
+    def test_asks_the_validation_api_with_the_val_id(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        fake_api.validation = valid_answer(Payment.objects.get())
+
+        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        url, params = fake_api.gets[0]
+        assert url == 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php'
+        assert params['val_id'] == 'VAL1'
+        assert params['store_id'] == STORE_ID
+
+    def test_cancelled_payment_skips_the_api(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+
+        client.get(reverse('orders:verify'), {'tran_id': Payment.objects.get().token})
+
+        order.refresh_from_db()
+        assert order.status is False
+        assert fake_api.gets == []
+
+    @pytest.mark.parametrize('override', [
+        {'status': 'INVALID_TRANSACTION'},
+        {'amount': '0.01'},
+        {'amount': 'not-a-number'},
+        {'currency': 'USD'},
+        {'tran_id': 'someone-elses-transaction'},
+    ])
+    def test_a_bad_validation_answer_leaves_the_order_unpaid(self, client, user, order, fake_api, override):
+        start_payment(client, user, order)
+        fake_api.validation = valid_answer(Payment.objects.get(), **override)
+
+        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        order.refresh_from_db()
+        assert order.status is False
+
+    def test_unreachable_gateway_leaves_the_order_unpaid(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        fake_api.validation_error = True
+
+        response = client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        order.refresh_from_db()
+        assert response.status_code == 302
+        assert order.status is False
+
+    def test_another_user_cannot_claim_the_payment(self, client, user, other_user, order, fake_api):
+        start_payment(client, user, order)
+        fake_api.validation = valid_answer(Payment.objects.get())
+
+        client.force_login(other_user)
+        response = client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        order.refresh_from_db()
+        assert response.status_code == 404
+        assert order.status is False
+
+    def test_replayed_return_is_harmless(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        fake_api.validation = valid_answer(Payment.objects.get())
+
+        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        order.refresh_from_db()
+        assert order.status is True
+        assert Payment.objects.get().status == Payment.Status.PAID
+
+    def test_amount_is_compared_exactly(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        payment = Payment.objects.get()
+        assert payment.amount == Decimal('39.98')
+        fake_api.validation = valid_answer(payment, amount='39.980')
+
+        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+
+        order.refresh_from_db()
+        assert order.status is True

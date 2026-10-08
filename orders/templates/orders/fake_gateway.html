@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-flask me-2"></i>Test Payment Gateway
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">
+                        This page stands in for an external payment provider so checkout can be
+                        exercised without credentials. In production the customer would be on the
+                        provider's own site here.
+                    </p>
+
+                    <dl class="row mb-4">
+                        <dt class="col-5">Order</dt>
+                        <dd class="col-7">#{{ payment.order_id }}</dd>
+                        <dt class="col-5">Amount</dt>
+                        <dd class="col-7 h5">${{ payment.amount }}</dd>
+                        <dt class="col-5">Reference</dt>
+                        <dd class="col-7"><code>{{ payment.token }}</code></dd>
+                    </dl>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="callback" value="{{ callback }}">
+                        <div class="d-grid gap-2">
+                            <button type="submit" name="pay" value="1" class="btn btn-success btn-lg">
+                                <i class="fas fa-check me-2"></i>Pay ${{ payment.amount }}
+                            </button>
+                            <button type="submit" name="cancel" value="1" class="btn btn-outline-secondary">
+                                Cancel payment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
