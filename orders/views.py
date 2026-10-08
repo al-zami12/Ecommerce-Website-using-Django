@@ -1,0 +1,201 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods, require_POST
+
+from cart.utils.cart import Cart
+from orders.forms import CouponForm
+from orders.gateways import FakeGateway, GatewayError, get_gateway
+from orders.models import Coupon, Order, OrderItem, Payment
+
+
+@login_required
+@require_POST
+def order_create(request):
+    """Turn the session cart into an order.
+
+    Prices are read from the Product rows, not from the session: the session is
+    signed but it is still a client-held copy, and it can be stale if a price
+    changed while the item sat in the cart.
+    """
+    cart = Cart(request)
+    if not len(cart):
+        messages.error(request, 'Your cart is empty.', 'danger')
+        return redirect('cart:detail')
+
+    with transaction.atomic():
+        order = Order.objects.create(user=request.user)
+        OrderItem.objects.bulk_create([
+            OrderItem(
+                order=order,
+                product=item['product'],
+                price=item['product'].price,
+                quantity=item['quantity'],
+            )
+            for item in cart
+        ])
+
+    # Only after the order is safely committed, so a rollback cannot lose the cart.
+    cart.clear()
+    return redirect('orders:detail', order.id)
+
+
+@login_required
+def detail(request, order_id):
+    order = get_object_or_404(
+        Order.objects.prefetch_related('items__product'),
+        id=order_id,
+        user=request.user,
+    )
+    return render(request, 'orders/order.html', {'order': order, 'form': CouponForm()})
+
+
+@login_required
+@require_POST
+def payment(request, order_id):
+    """Hand off to the gateway.
+
+    The amount is computed here from the order. Nothing the client sends
+    influences what is charged.
+    """
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    if order.status:
+        messages.info(request, 'This order has already been paid.', 'info')
+        return redirect('orders:detail', order.id)
+    if order.get_total_price <= 0:
+        messages.error(request, 'This order has nothing to pay.', 'danger')
+        return redirect('orders:detail', order.id)
+
+    callback_url = request.build_absolute_uri(reverse('orders:verify'))
+    try:
+        return redirect(get_gateway().start(order, callback_url))
+    except GatewayError as exc:
+        messages.error(request, f'Payment could not be started: {exc}', 'danger')
+        return redirect('orders:detail', order.id)
+
+
+@csrf_exempt
+@require_http_methods(['GET', 'POST'])
+def sslcommerz_return(request):
+    """Where SSLCOMMERZ sends the customer back after paying, failing or cancelling.
+
+    It arrives as a cross-site POST, so it carries no CSRF token and the browser
+    withholds the session cookie. This view therefore decides nothing: it
+    forwards the two ids to `verify` as a normal GET, where the customer is
+    logged in again and every check runs.
+    """
+    data = request.POST if request.method == 'POST' else request.GET
+    params = {key: data[key] for key in ('val_id', 'tran_id') if data.get(key)}
+    return redirect(f'{reverse("orders:verify")}?{urlencode(params)}')
+
+
+@login_required
+def verify(request):
+    result = get_gateway().verify(request)
+    if not result.success:
+        messages.error(request, result.message or 'Payment failed.', 'danger')
+        return redirect('shop:home')
+
+    payment_attempt = result.payment
+    if payment_attempt.order.user_id != request.user.id:
+        raise Http404
+
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=payment_attempt.order_id)
+
+        if order.status:
+            # A replayed or double-clicked callback. Not an error.
+            messages.info(request, 'This order has already been paid.', 'info')
+            return redirect('orders:detail', order.id)
+
+        if payment_attempt.amount != order.get_total_price:
+            payment_attempt.status = Payment.Status.FAILED
+            payment_attempt.save(update_fields=['status', 'updated'])
+            messages.error(request, 'The order total changed after payment started. Please try again.', 'danger')
+            return redirect('orders:detail', order.id)
+
+        order.status = True
+        order.save(update_fields=['status', 'updated'])
+
+        payment_attempt.status = Payment.Status.PAID
+        payment_attempt.reference = result.reference
+        payment_attempt.save(update_fields=['status', 'reference', 'updated'])
+
+    messages.success(request, f'Payment successful. Reference: {result.reference}', 'success')
+    return redirect('orders:detail', order.id)
+
+
+@login_required
+@require_POST
+def coupon_apply(request, order_id):
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    if order.status:
+        messages.error(request, 'This order has already been paid.', 'danger')
+        return redirect('orders:detail', order.id)
+
+    form = CouponForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Please enter a coupon code.', 'danger')
+        return redirect('orders:detail', order.id)
+
+    now = timezone.now()
+    coupon = Coupon.objects.filter(
+        code__iexact=form.cleaned_data['code'],
+        valid_from__lte=now,
+        valid_to__gt=now,
+        status=True,
+    ).first()
+
+    if coupon is None:
+        messages.error(request, 'This coupon does not exist or has expired.', 'danger')
+        return redirect('orders:detail', order.id)
+
+    order.coupon = coupon
+    order.discount = coupon.discount
+    order.save(update_fields=['coupon', 'discount', 'updated'])
+    messages.success(request, f'Coupon applied: {coupon.discount}% off.', 'success')
+    return redirect('orders:detail', order.id)
+
+
+# ---------------------------------------------------------------------------
+# Development-only stand-in for an external payment page. In production this
+# view has no equivalent: the customer would be on the provider's own site.
+# ---------------------------------------------------------------------------
+
+@login_required
+def fake_gateway(request, token):
+    payment_attempt = get_object_or_404(
+        Payment.objects.select_related('order'),
+        token=token,
+        order__user=request.user,
+    )
+
+    callback = request.POST.get('callback') or request.GET.get('callback') or ''
+    if not url_has_allowed_host_and_scheme(
+        url=callback,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        raise Http404
+
+    if request.method == 'POST':
+        if 'cancel' in request.POST:
+            payment_attempt.status = Payment.Status.FAILED
+            payment_attempt.save(update_fields=['status', 'updated'])
+            return redirect(f'{callback}?{urlencode({"Status": "NOK"})}')
+
+        signed = FakeGateway.sign(payment_attempt.token)
+        return redirect(f'{callback}?{urlencode({"Status": "OK", "token": signed})}')
+
+    return render(request, 'orders/fake_gateway.html', {
+        'payment': payment_attempt,
+        'callback': callback,
+    })
