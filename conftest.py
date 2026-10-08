@@ -1,0 +1,74 @@
+from decimal import Decimal
+
+import pytest
+from django.contrib.sessions.middleware import SessionMiddleware
+from django.test import RequestFactory
+
+from accounts.models import User
+from shop.models import Category, Product
+
+PASSWORD = 'sturdy-test-passphrase-42'
+
+
+@pytest.fixture
+def password():
+    return PASSWORD
+
+
+@pytest.fixture
+def user(db):
+    return User.objects.create_user('buyer@example.com', 'Buyer One', '0000000001', PASSWORD)
+
+
+@pytest.fixture
+def other_user(db):
+    return User.objects.create_user('other@example.com', 'Buyer Two', '0000000002', PASSWORD)
+
+
+@pytest.fixture
+def admin_user_account(db):
+    return User.objects.create_superuser('boss@example.com', 'The Boss', '0000000003', PASSWORD)
+
+
+@pytest.fixture
+def category(db):
+    return Category.objects.create(name='Widgets', slug='widgets')
+
+
+@pytest.fixture
+def product(db, category):
+    product = Product.objects.create(
+        name='Test Widget',
+        slug='test-widget',
+        description='A widget, for testing.',
+        price=Decimal('19.99'),
+        image='products/test-widget.png',
+    )
+    product.category.set([category])
+    return product
+
+
+@pytest.fixture
+def make_product(db):
+    def _make(slug, price='10.00', **kwargs):
+        return Product.objects.create(
+            name=kwargs.pop('name', slug.replace('-', ' ').title()),
+            slug=slug,
+            description=kwargs.pop('description', 'Description.'),
+            price=Decimal(price),
+            image=kwargs.pop('image', f'products/{slug}.png'),
+            **kwargs,
+        )
+    return _make
+
+
+@pytest.fixture
+def session_request():
+    """A request object carrying a real session, for exercising Cart directly."""
+    def _make(path='/'):
+        request = RequestFactory().get(path)
+        middleware = SessionMiddleware(lambda r: None)
+        middleware.process_request(request)
+        request.session.save()
+        return request
+    return _make
