@@ -10,6 +10,7 @@ payment gateway.
 * [Technologies](#technologies)
 * [Setup](#setup)
 * [Demo data](#demo-data)
+* [Customer accounts](#customer-accounts)
 * [Running the tests](#running-the-tests)
 * [Configuration](#configuration)
 * [Payments](#payments)
@@ -26,6 +27,9 @@ payment gateway.
 * Percentage coupons with validity windows
 * Redirect-and-return payment flow behind a swappable gateway interface
 * Custom user model authenticating by email instead of username
+* A "My Account" section per customer: order history, wishlist, saved
+  addresses, saved payment methods, their own reviews, personal details and
+  password
 
 ## Technologies
 
@@ -76,14 +80,40 @@ accounts:
 | Admin | `admin@example.com` | `demo-pass-4321` |
 | Customer | `customer@example.com` | `demo-pass-4321` |
 
-Coupon `WELCOME10` takes 10% off. The command is idempotent, so running it again
-is harmless.
+Coupon `WELCOME10` takes 10% off. The demo customer's account comes filled in:
+a home address, a Visa card and a bKash wallet, two wishlist items and a review.
+The command is idempotent, so running it again is harmless.
 
 To create your own admin instead:
 
 ```shell
 python manage.py createsuperuser
 ```
+
+## Customer accounts
+
+Logged-in customers get a **My Account** menu in the navbar, leading to
+`/accounts/`:
+
+| Page | What it holds |
+| --- | --- |
+| Overview | Counts, latest orders, default address and payment method |
+| My orders | Every order placed, paid or awaiting payment, with its items |
+| Wishlist | Products saved with the heart button on a product page |
+| Addresses | Saved delivery addresses, one marked as default |
+| Payment methods | Saved cards and bKash / Nagad / Rocket wallets, one default |
+| My reviews | Every review the customer wrote, editable and deletable |
+| Personal details | Name, email, phone, and a password change page |
+
+A saved payment method stores **only the last four digits**, the card brand and
+the expiry: enough for a customer to recognise it, never enough to charge it.
+There is no field for a full card number or CVV, and the form refuses one. The
+real card details are always typed on the payment provider's own page, which
+keeps the shop out of PCI DSS scope.
+
+Every address, payment method, wishlist entry and review is looked up through
+the logged-in user, so another customer's id returns a 404. The design is in
+`docs/superpowers/specs/2026-12-04-account-section-design.md`.
 
 ## Running the tests
 
@@ -167,7 +197,8 @@ Two rules the gateway layer relies on, worth preserving in any implementation:
 ## Project layout
 
 ```
-accounts/   custom email-based user, registration and login
+accounts/   custom email-based user, login, and the My Account section
+            (addresses, payment methods, wishlist; account_views.py)
 shop/       categories, products, reviews, seed_demo command
 cart/       session cart (cart/utils/cart.py) and its views
 orders/     orders, coupons, payments and gateway adapters
