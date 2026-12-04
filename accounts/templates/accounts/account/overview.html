@@ -1,0 +1,63 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}My Account{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">Hello, {{ request.user.full_name }}</h2>
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+    <div class="col"><a href="{% url 'accounts:orders' %}" class="card text-center text-decoration-none h-100 shadow-sm"><div class="card-body"><div class="h3 mb-0">{{ counts.orders }}</div><div class="small text-muted">Orders</div></div></a></div>
+    <div class="col"><a href="{% url 'accounts:wishlist' %}" class="card text-center text-decoration-none h-100 shadow-sm"><div class="card-body"><div class="h3 mb-0">{{ counts.wishlist }}</div><div class="small text-muted">Wishlist</div></div></a></div>
+    <div class="col"><a href="{% url 'accounts:addresses' %}" class="card text-center text-decoration-none h-100 shadow-sm"><div class="card-body"><div class="h3 mb-0">{{ counts.addresses }}</div><div class="small text-muted">Addresses</div></div></a></div>
+    <div class="col"><a href="{% url 'accounts:payment_methods' %}" class="card text-center text-decoration-none h-100 shadow-sm"><div class="card-body"><div class="h3 mb-0">{{ counts.payment_methods }}</div><div class="small text-muted">Payment methods</div></div></a></div>
+    <div class="col"><a href="{% url 'accounts:reviews' %}" class="card text-center text-decoration-none h-100 shadow-sm"><div class="card-body"><div class="h3 mb-0">{{ counts.reviews }}</div><div class="small text-muted">Reviews</div></div></a></div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Latest orders</h3>
+        <a href="{% url 'accounts:orders' %}" class="small">See all</a>
+    </div>
+    <ul class="list-group list-group-flush">
+        {% for order in recent_orders %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <a href="{% url 'orders:detail' order.id %}">Order #{{ order.id }}</a>
+                <span class="text-muted small">{{ order.created|date:"M d, Y" }}</span>
+                <span>${{ order.get_total_price }}</span>
+                {% include 'accounts/account/_order_status.html' %}
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">No orders yet. <a href="{% url 'shop:home' %}">Start shopping</a>.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><h3 class="h5 mb-0">Default address</h3></div>
+            <div class="card-body">
+                {% if default_address %}
+                    <div class="fw-bold mb-1">{{ default_address.label }}</div>
+                    {% for line in default_address.lines %}<div>{{ line }}</div>{% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">None saved. <a href="{% url 'accounts:address_add' %}">Add an address</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><h3 class="h5 mb-0">Default payment method</h3></div>
+            <div class="card-body">
+                {% if default_payment %}
+                    <div class="fw-bold">{{ default_payment }}</div>
+                    {% if default_payment.nickname %}<div class="text-muted">{{ default_payment.nickname }}</div>{% endif %}
+                {% else %}
+                    <p class="text-muted mb-0">None saved. <a href="{% url 'accounts:payment_method_add' %}">Add a payment method</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

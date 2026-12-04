@@ -20,14 +20,30 @@
           </a>
         </li>
         {% if request.user.is_authenticated %}
-          <li class="nav-item">
-            {# Logging out changes state, so it is a POST form rather than a link. #}
-            <form action="{% url 'accounts:logout' %}" method="post" class="d-inline">
-              {% csrf_token %}
-              <button type="submit" class="nav-link btn btn-link">
-                <i class="fas fa-sign-out-alt me-1"></i>Logout
-              </button>
-            </form>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if request.resolver_match.namespace == 'accounts' %}active{% endif %}"
+               href="{% url 'accounts:overview' %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fas fa-user-circle me-1"></i>My Account
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+              <li><a class="dropdown-item" href="{% url 'accounts:overview' %}"><i class="fas fa-gauge fa-fw me-2"></i>Overview</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:orders' %}"><i class="fas fa-box fa-fw me-2"></i>My orders</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:wishlist' %}"><i class="fas fa-heart fa-fw me-2"></i>Wishlist</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:addresses' %}"><i class="fas fa-location-dot fa-fw me-2"></i>Addresses</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:payment_methods' %}"><i class="fas fa-credit-card fa-fw me-2"></i>Payment methods</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:reviews' %}"><i class="fas fa-star fa-fw me-2"></i>My reviews</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fas fa-user fa-fw me-2"></i>Personal details</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                {# Logging out changes state, so it is a POST form rather than a link. #}
+                <form action="{% url 'accounts:logout' %}" method="post">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">
+                    <i class="fas fa-sign-out-alt fa-fw me-2"></i>Logout
+                  </button>
+                </form>
+              </li>
+            </ul>
           </li>
         {% else %}
           <li class="nav-item">

@@ -1,0 +1,40 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}My orders{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">My orders</h2>
+{% for order in orders %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex flex-wrap gap-3 justify-content-between align-items-center">
+            <div>
+                <span class="fw-bold">Order #{{ order.id }}</span>
+                <span class="text-muted small ms-2">{{ order.created|date:"F d, Y H:i" }}</span>
+            </div>
+            <div class="d-flex gap-3 align-items-center">
+                {% include 'accounts/account/_order_status.html' %}
+                <span class="fw-bold">${{ order.get_total_price }}</span>
+                <a href="{% url 'orders:detail' order.id %}" class="btn btn-sm btn-outline-primary">
+                    {% if order.status %}View{% else %}View and pay{% endif %}
+                </a>
+            </div>
+        </div>
+        <ul class="list-group list-group-flush">
+            {% for item in order.items.all %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a> &times; {{ item.quantity }}</span>
+                    <span>${{ item.get_cost }}</span>
+                </li>
+            {% endfor %}
+            {% if order.discount %}
+                <li class="list-group-item d-flex justify-content-between text-success">
+                    <span>Coupon {{ order.coupon.code|default:"" }} ({{ order.discount }}% off)</span>
+                    <span>&minus;${{ order.get_discount }}</span>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+{% empty %}
+    <p class="text-muted">You haven't placed any orders yet. <a href="{% url 'shop:home' %}">Start shopping</a>.</p>
+{% endfor %}
+{% endblock %}

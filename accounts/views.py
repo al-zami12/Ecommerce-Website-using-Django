@@ -8,8 +8,8 @@ from django.views.decorators.http import require_POST
 from accounts.forms import UserLoginForm, UserRegistrationForm
 
 
-def _safe_redirect_target(request):
-    """Return the validated ?next= target, or the shop home page.
+def safe_redirect_target(request, default='shop:home'):
+    """Return the validated ?next= target, or the `default` URL name.
 
     Validating the host is what stops `?next=https://evil.example` from turning
     the login page into an open redirect.
@@ -21,12 +21,12 @@ def _safe_redirect_target(request):
         require_https=request.is_secure(),
     ):
         return target
-    return reverse('shop:home')
+    return reverse(default)
 
 
 def user_login(request):
     if request.user.is_authenticated:
-        return redirect(_safe_redirect_target(request))
+        return redirect(safe_redirect_target(request))
 
     if request.method == 'POST':
         form = UserLoginForm(request.POST)
@@ -36,7 +36,7 @@ def user_login(request):
             if user is not None:
                 login(request, user)
                 messages.success(request, 'login successfully', 'success')
-                return redirect(_safe_redirect_target(request))
+                return redirect(safe_redirect_target(request))
             messages.error(request, 'email or password is wrong', 'danger')
     else:
         form = UserLoginForm()

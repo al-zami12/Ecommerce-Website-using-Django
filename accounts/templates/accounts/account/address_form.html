@@ -1,0 +1,17 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}{% if object %}Edit address{% else %}Add address{% endif %}{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">{% if object %}Edit address{% else %}Add address{% endif %}</h2>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include 'accounts/account/_form_fields.html' %}
+            <button type="submit" class="btn btn-primary">Save address</button>
+            <a href="{% url 'accounts:addresses' %}" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

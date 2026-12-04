@@ -68,6 +68,32 @@
                 </div>
             </form>
 
+            <!-- Wishlist -->
+            <div class="mb-4">
+                {% if user.is_authenticated %}
+                    {% if in_wishlist %}
+                        <form action="{% url 'accounts:wishlist_remove' product.id %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="fas fa-heart me-2"></i>In your wishlist &middot; Remove
+                            </button>
+                        </form>
+                    {% else %}
+                        <form action="{% url 'accounts:wishlist_add' product.id %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="far fa-heart me-2"></i>Add to wishlist
+                            </button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <p class="text-muted mb-0"><i class="far fa-heart me-1"></i>
+                        <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log in</a> to save it to your wishlist.</p>
+                {% endif %}
+            </div>
+
             <!-- Additional Info -->
             <div class="card shadow-sm">
                 <div class="card-body">

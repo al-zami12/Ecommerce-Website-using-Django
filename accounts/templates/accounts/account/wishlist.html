@@ -1,0 +1,42 @@
+{% extends 'accounts/account/_layout.html' %}
+{% load thumbnail %}
+
+{% block page_title %}Wishlist{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">Wishlist</h2>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+    {% for item in items %}
+        {% with product=item.product %}
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                {% thumbnail product.image "300x200" crop="center" as img %}
+                    <a href="{{ product.get_absolute_url }}"><img src="{{ img.url }}" class="card-img-top" alt="{{ product.name }}"></a>
+                {% endthumbnail %}
+                <div class="card-body">
+                    <h3 class="h6"><a href="{{ product.get_absolute_url }}" class="text-decoration-none">{{ product.name }}</a></h3>
+                    <div class="fw-bold mb-1">${{ product.price }}</div>
+                    {% if not product.status %}<div class="small text-danger">No longer available</div>{% endif %}
+                    <div class="small text-muted">Saved {{ item.added|date:"M d, Y" }}</div>
+                </div>
+                <div class="card-footer bg-white d-flex gap-2">
+                    {% if product.status %}
+                        <form action="{% url 'cart:cart_add' product.id %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-cart-plus me-1"></i>Add to cart</button>
+                        </form>
+                    {% endif %}
+                    <form action="{% url 'accounts:wishlist_remove' product.id %}" method="post" class="ms-auto">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+    {% empty %}
+        <p class="text-muted">Your wishlist is empty. Tap <i class="far fa-heart"></i> on any product to save it here.</p>
+    {% endfor %}
+</div>
+{% endblock %}

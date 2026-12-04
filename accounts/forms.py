@@ -1,9 +1,11 @@
+from datetime import date
+
 from django import forms
-from django.contrib.auth.forms import ReadOnlyPasswordHashField
+from django.contrib.auth.forms import PasswordChangeForm, ReadOnlyPasswordHashField
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
-from accounts.models import User
+from accounts.models import Address, PaymentMethod, User
 
 
 class UserCreationForm(forms.ModelForm):
@@ -86,3 +88,85 @@ class UserRegistrationForm(UserCreationForm):
             'full_name': forms.TextInput(attrs={'class': 'form-control'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control'}),
         }
+
+
+# ---------------------------------------------------------------------------
+# Account section
+# ---------------------------------------------------------------------------
+
+def add_bootstrap_classes(form):
+    """Give every widget Bootstrap's class, so templates can render fields plainly."""
+    for field in form.fields.values():
+        css = 'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
+        field.widget.attrs.setdefault('class', css)
+
+
+class ProfileForm(forms.ModelForm):
+    """The details a customer may change about themselves.
+
+    `is_admin` and `is_active` are deliberately absent, so posting them does nothing.
+    """
+
+    class Meta:
+        model = User
+        fields = ('full_name', 'email', 'phone_number')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        add_bootstrap_classes(self)
+
+
+class StyledPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        add_bootstrap_classes(self)
+
+
+class AddressForm(forms.ModelForm):
+    class Meta:
+        model = Address
+        fields = ('label', 'recipient_name', 'phone_number', 'line1', 'line2', 'city', 'postal_code', 'country')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        add_bootstrap_classes(self)
+
+
+class PaymentMethodForm(forms.ModelForm):
+    """Saves a label for a way of paying. There is no field for a card number or CVV."""
+
+    class Meta:
+        model = PaymentMethod
+        fields = ('kind', 'brand', 'nickname', 'last4', 'exp_month', 'exp_year')
+        widgets = {
+            'last4': forms.TextInput(attrs={
+                'inputmode': 'numeric', 'maxlength': 4, 'autocomplete': 'off', 'placeholder': '1234',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Kept unstripped so " 4242" fails the 4-digit check instead of being quietly fixed.
+        self.fields['last4'].strip = False
+        self.fields['last4'].error_messages['max_length'] = (
+            'Enter only the last 4 digits. Never enter a full card number.')
+        self.fields['exp_year'].widget.attrs.setdefault('placeholder', str(date.today().year + 3))
+        add_bootstrap_classes(self)
+
+    def clean(self):
+        cd = super().clean()
+        if cd.get('kind') == PaymentMethod.Kind.CARD:
+            for name in ('brand', 'exp_month', 'exp_year'):
+                if not cd.get(name):
+                    self.add_error(name, 'Required for a card.')
+            month, year = cd.get('exp_month'), cd.get('exp_year')
+            if month and year:
+                today = date.today()
+                if (year, month) < (today.year, today.month):
+                    self.add_error('exp_year', 'This card has expired.')
+                elif year > today.year + 20:
+                    self.add_error('exp_year', 'Enter a real expiry year.')
+        else:
+            # Wallets have no brand or expiry; drop whatever was posted.
+            cd['brand'], cd['exp_month'], cd['exp_year'] = '', None, None
+        return cd

@@ -1,0 +1,29 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}My reviews{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">My reviews</h2>
+{% for review in reviews %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between">
+                <a href="{{ review.product.get_absolute_url }}" class="fw-bold">{{ review.product.name }}</a>
+                <span class="text-warning">{% for _ in "12345"|make_list %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+            </div>
+            <p class="mt-2 mb-1">{{ review.comment }}</p>
+            <small class="text-muted">{{ review.created_at|date:"F d, Y" }}</small>
+        </div>
+        <div class="card-footer bg-white d-flex gap-2">
+            <a href="{% url 'accounts:review_edit' review.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            <form action="{% url 'accounts:review_delete' review.pk %}" method="post"
+                  onsubmit="return confirm('Delete this review?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+        </div>
+    </div>
+{% empty %}
+    <p class="text-muted">You haven't reviewed anything yet. Reviews you leave on product pages show up here.</p>
+{% endfor %}
+{% endblock %}

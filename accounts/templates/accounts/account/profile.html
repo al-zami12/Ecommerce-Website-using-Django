@@ -1,0 +1,25 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}Personal details{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">Personal details</h2>
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include 'accounts/account/_form_fields.html' %}
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Save details</button>
+        </form>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+            <div class="fw-bold">Password</div>
+            <div class="small text-muted">Change the password you log in with.</div>
+        </div>
+        <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-secondary">Change password</a>
+    </div>
+</div>
+{% endblock %}

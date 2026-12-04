@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 
+from accounts.models import WishlistItem
 from cart.forms import Add2CartForm
 from shop.forms import ReviewForm
 from shop.models import Category, Product, Review
@@ -49,4 +50,6 @@ def product_detail(request, slug):
         'form': Add2CartForm(),
         'reviews': product.reviews.select_related('user'),
         'review_form': review_form,
+        'in_wishlist': request.user.is_authenticated and WishlistItem.objects.filter(
+            user=request.user, product=product).exists(),
     })

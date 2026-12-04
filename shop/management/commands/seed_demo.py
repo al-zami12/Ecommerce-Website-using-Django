@@ -14,9 +14,9 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import Address, PaymentMethod, User, WishlistItem
 from orders.models import Coupon
-from shop.models import Category, Product
+from shop.models import Category, Product, Review
 
 CATEGORIES = [
     ('Electronics', ['Laptops', 'Phones']),
@@ -44,6 +44,7 @@ class Command(BaseCommand):
             self._create_products(subcategories)
             self._create_users()
             self._create_coupon()
+            self._fill_customer_account()
 
         self.stdout.write(self.style.SUCCESS('Demo data ready.'))
         self.stdout.write(f'  admin:    admin@example.com / {DEMO_PASSWORD}')
@@ -96,6 +97,33 @@ class Command(BaseCommand):
                 phone_number='0000000001',
                 password=DEMO_PASSWORD,
             )
+
+    def _fill_customer_account(self):
+        """Give the demo customer something on every page of their account."""
+        customer = User.objects.get(email='customer@example.com')
+        Address.objects.get_or_create(
+            user=customer, label='Home',
+            defaults={
+                'recipient_name': 'Demo Customer', 'phone_number': '01700000001',
+                'line1': 'House 12, Road 5', 'line2': 'Dhanmondi', 'city': 'Dhaka',
+                'postal_code': '1205', 'country': 'Bangladesh',
+            },
+        )
+        PaymentMethod.objects.get_or_create(
+            user=customer, kind=PaymentMethod.Kind.CARD, last4='4242',
+            defaults={'brand': PaymentMethod.Brand.VISA, 'nickname': 'Everyday card',
+                      'exp_month': 12, 'exp_year': timezone.now().year + 3},
+        )
+        PaymentMethod.objects.get_or_create(
+            user=customer, kind=PaymentMethod.Kind.BKASH, last4='0001',
+            defaults={'nickname': 'Personal bKash'},
+        )
+        for slug in ('vector-pro-16', 'oak-reading-chair'):
+            WishlistItem.objects.get_or_create(user=customer, product=Product.objects.get(slug=slug))
+        Review.objects.get_or_create(
+            user=customer, product=Product.objects.get(slug='copper-kettle'),
+            defaults={'rating': 4, 'comment': 'Heats up fast and looks great on the stove.'},
+        )
 
     def _create_coupon(self):
         now = timezone.now()

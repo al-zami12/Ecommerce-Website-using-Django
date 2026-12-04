@@ -1,0 +1,44 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}Payment methods{% endblock %}
+
+{% block account_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h3 mb-0">Payment methods</h2>
+    <a href="{% url 'accounts:payment_method_add' %}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Add payment method</a>
+</div>
+<p class="text-muted small"><i class="fas fa-lock me-1"></i>
+    Only the last 4 digits are saved, so you can tell your cards and wallets apart. Your full card number and
+    security code are only ever entered on the payment provider's secure page.</p>
+<ul class="list-group shadow-sm">
+    {% for method in methods %}
+        <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+            <i class="fas {% if method.is_card %}fa-credit-card{% else %}fa-mobile-screen{% endif %} fa-lg text-secondary me-2"></i>
+            <div class="me-auto">
+                <div class="fw-bold">{{ method }}
+                    {% if method.is_default %}<span class="badge bg-primary ms-1">Default</span>{% endif %}
+                    {% if method.is_expired %}<span class="badge bg-danger ms-1">Expired</span>{% endif %}
+                </div>
+                <div class="small text-muted">
+                    {{ method.nickname }}{% if method.nickname and method.is_card %} &middot; {% endif %}
+                    {% if method.is_card %}Expires {{ method.exp_month|stringformat:"02d" }}/{{ method.exp_year }}{% endif %}
+                </div>
+            </div>
+            <a href="{% url 'accounts:payment_method_edit' method.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            {% if not method.is_default %}
+                <form action="{% url 'accounts:payment_method_default' method.pk %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Make default</button>
+                </form>
+            {% endif %}
+            <form action="{% url 'accounts:payment_method_delete' method.pk %}" method="post"
+                  onsubmit="return confirm('Delete this payment method?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+        </li>
+    {% empty %}
+        <li class="list-group-item text-muted">No saved payment methods yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}
