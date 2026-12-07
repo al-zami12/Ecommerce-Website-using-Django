@@ -88,6 +88,15 @@ class TestAccess:
         # Exact href: '/accounts/' alone would also match the login link.
         assert f'href="{reverse("accounts:overview")}"'.encode() not in response.content
 
+    def test_navbar_links_to_the_admin_for_admins(self, client, admin_user_account):
+        client.force_login(admin_user_account)
+        response = client.get(reverse('shop:home'))
+        assert f'href="{reverse("admin:index")}"'.encode() in response.content
+
+    def test_navbar_hides_the_admin_link_from_customers(self, logged_in):
+        response = logged_in.get(reverse('shop:home'))
+        assert f'href="{reverse("admin:index")}"'.encode() not in response.content
+
 
 # --------------------------------------------------------------------- overview and orders
 

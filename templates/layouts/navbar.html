@@ -20,6 +20,14 @@
           </a>
         </li>
         {% if request.user.is_authenticated %}
+          {# is_staff is what the admin site itself checks, so only those it lets in see the link. #}
+          {% if request.user.is_staff %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin:index' %}">
+                <i class="fas fa-user-shield me-1"></i>Admin
+              </a>
+            </li>
+          {% endif %}
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle {% if request.resolver_match.namespace == 'accounts' %}active{% endif %}"
                href="{% url 'accounts:overview' %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
