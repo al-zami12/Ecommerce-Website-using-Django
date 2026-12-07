@@ -30,6 +30,8 @@ payment gateway.
 * A "My Account" section per customer: order history, wishlist, saved
   addresses, saved payment methods, their own reviews, personal details and
   password
+* An admin panel at `/admin/` for products, orders, coupons and customers,
+  linked from the navbar for admins only
 
 ## Technologies
 
@@ -79,6 +81,10 @@ accounts:
 | --- | --- | --- |
 | Admin | `admin@example.com` | `demo-pass-4321` |
 | Customer | `customer@example.com` | `demo-pass-4321` |
+
+Log in as the admin and an **Admin** link appears in the navbar, leading to the
+admin panel at http://127.0.0.1:8000/admin/. Customers never see the link, and
+the admin login refuses their accounts.
 
 Coupon `WELCOME10` takes 10% off. The demo customer's account comes filled in:
 a home address, a Visa card and a bKash wallet, two wishlist items and a review.
