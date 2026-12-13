@@ -71,6 +71,15 @@ class TestReviews:
     def test_average_rating_is_zero_without_reviews(self, product):
         assert product.average_rating() == 0
 
+    def test_review_shows_the_name_not_the_email(self, client, user, product):
+        """User.__str__ is the email address; rendering {{ review.user }} published it."""
+        Review.objects.create(product=product, user=user, rating=4, comment='Solid')
+
+        page = client.get(product.get_absolute_url()).content.decode()
+
+        assert user.full_name in page
+        assert user.email not in page
+
 
 @pytest.mark.django_db
 class TestHomePage:

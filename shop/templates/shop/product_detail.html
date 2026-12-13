@@ -127,7 +127,8 @@
             {% if reviews %}
                 {% for review in reviews %}
                     <div class="border rounded p-3 mb-3">
-                        <strong>{{ review.user }}</strong>
+                        {# Never {{ review.user }}: User.__str__ is the email address, and this page is public. #}
+                        <strong>{{ review.user.full_name|default:"A customer" }}</strong>
                         <span class="text-warning">{{ review.rating }}/5 ★</span>
                         <p class="mb-1 mt-2">{{ review.comment }}</p>
                         <small class="text-muted">{{ review.created_at|date:"F d, Y H:i" }}</small>
