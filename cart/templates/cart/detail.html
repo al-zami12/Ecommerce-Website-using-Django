@@ -11,7 +11,7 @@
 
 {% block content %}
 <div class="container py-5">
-    {% if cart %}
+    {% if lines %}
         <div class="card shadow-sm">
             <div class="card-header bg-white">
                 <h4 class="mb-0">Shopping Cart</h4>
@@ -29,7 +29,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {% for item in cart %}
+                            {% for item in lines %}
                                 <tr>
                                     <td>
                                         <div class="d-flex align-items-center">

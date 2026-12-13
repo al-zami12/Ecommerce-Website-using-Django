@@ -53,6 +53,7 @@
                 <span class="h3 text-primary">${{ product.price }}</span>
             </div>
 
+            {% if product.status %}
             <!-- Add to Cart Form -->
             <form action="{% url 'cart:cart_add' product.id %}" method="post" class="mb-4">
                 {% csrf_token %}
@@ -67,6 +68,9 @@
                     </div>
                 </div>
             </form>
+            {% else %}
+            <div class="alert alert-secondary mb-4">This product is no longer available.</div>
+            {% endif %}
 
             <!-- Wishlist -->
             <div class="mb-4">
@@ -79,7 +83,7 @@
                                 <i class="fas fa-heart me-2"></i>In your wishlist &middot; Remove
                             </button>
                         </form>
-                    {% else %}
+                    {% elif product.status %}
                         <form action="{% url 'accounts:wishlist_add' product.id %}" method="post">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.path }}">

@@ -25,7 +25,10 @@ def order_create(request):
     changed while the item sat in the cart.
     """
     cart = Cart(request)
-    if not len(cart):
+    # Iterating prunes products that were hidden or deleted since they were
+    # added, so check emptiness on what is left rather than on len(cart).
+    lines = list(cart)
+    if not lines:
         messages.error(request, 'Your cart is empty.', 'danger')
         return redirect('cart:detail')
 
@@ -39,7 +42,7 @@ def order_create(request):
                 price=item['product'].price,
                 quantity=item['quantity'],
             )
-            for item in cart
+            for item in lines
         ])
 
     # Only after the order is safely committed, so a rollback cannot lose the cart.

@@ -9,7 +9,10 @@ from shop.models import Product
 
 def detail(request):
     cart = Cart(request)
-    return render(request, template_name='cart/detail.html', context={'cart': cart})
+    # Iterate once up front: that prunes hidden or deleted products, so the
+    # template's emptiness check and total see only what can be bought.
+    lines = list(cart)
+    return render(request, template_name='cart/detail.html', context={'cart': cart, 'lines': lines})
 
 
 @require_POST

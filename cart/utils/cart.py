@@ -22,10 +22,11 @@ class Cart:
 
     def __iter__(self):
         product_ids = list(self.cart.keys())
-        products = {str(product.id): product for product in Product.objects.filter(id__in=product_ids)}
+        products = {str(product.id): product for product in Product.objects.available().filter(id__in=product_ids)}
 
-        # A product deleted since it was added would otherwise be yielded as a
-        # row with no product and no price. Drop it from the session instead.
+        # A product deleted or hidden since it was added would otherwise be
+        # yielded, and checkout builds the order from this iterator. Drop it
+        # from the session instead.
         stale = [product_id for product_id in product_ids if product_id not in products]
         if stale:
             for product_id in stale:
