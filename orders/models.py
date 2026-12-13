@@ -63,13 +63,27 @@ class Order(models.Model):
 
 
 class OrderItem(models.Model):
+    """One line of an order.
+
+    An order is a financial record, so its lines must not change after the fact.
+    `price` and `product_name` are copied from the product when the line is
+    created, and the product itself is PROTECTed: a product that has been
+    ordered cannot be deleted, only hidden by unticking its status.
+    """
+
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='order_items')
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name='order_items')
+    product_name = models.CharField(max_length=200, help_text='The product name when it was ordered.')
     price = models.DecimalField(max_digits=10, decimal_places=2)
-    quantity = models.SmallIntegerField(default=1)
+    quantity = models.PositiveSmallIntegerField(default=1)
 
     def __str__(self):
-        return str(self.id)
+        return f'{self.quantity} x {self.product_name}'
+
+    def save(self, *args, **kwargs):
+        if not self.product_name:
+            self.product_name = self.product.name
+        super().save(*args, **kwargs)
 
     def get_cost(self):
         return self.price * self.quantity

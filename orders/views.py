@@ -35,6 +35,7 @@ def order_create(request):
             OrderItem(
                 order=order,
                 product=item['product'],
+                product_name=item['product'].name,
                 price=item['product'].price,
                 quantity=item['quantity'],
             )

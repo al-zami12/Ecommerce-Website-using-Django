@@ -24,12 +24,19 @@ class ProductAdmin(admin.ModelAdmin):
     raw_id_fields = ('category',)
     inlines = [ReviewInline]  # ✅ Add reviews inline
 
-    actions = ('change_status',)
+    actions = ('change_status', 'hide_products')
 
     @admin.action(description='Change status of selected products to active')
     def change_status(self, request, queryset):
         rows_count = queryset.update(status=True)
         self.message_user(request, f'{rows_count} product status(es) changed.')
+
+    @admin.action(description='Hide selected products from the shop')
+    def hide_products(self, request, queryset):
+        # A product that was ordered cannot be deleted (order lines PROTECT it),
+        # so hiding is how it leaves the shop.
+        rows_count = queryset.update(status=False)
+        self.message_user(request, f'{rows_count} product(s) hidden.')
 
 
 @admin.register(Review)
