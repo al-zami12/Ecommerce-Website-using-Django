@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load shop_extras %}
 {% load static %}
 
 {% block content %}
@@ -50,7 +51,7 @@
             </div>
 
             <div class="mb-4">
-                <span class="h3 text-primary">${{ product.price }}</span>
+                <span class="h3 text-primary">{{ product.price|money }}</span>
             </div>
 
             {% if product.status %}

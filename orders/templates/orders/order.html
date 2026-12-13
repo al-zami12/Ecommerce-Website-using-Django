@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load shop_extras %}
 
 {% block title %}Checkout{% endblock %}
 {% block title-head %}
@@ -32,14 +33,14 @@
                             <tr>
                                 <td>{{ item.product_name }}</td>
                                 <td>{{ item.quantity }}</td>
-                                <td class="text-end">${{ item.get_cost }}</td>
+                                <td class="text-end">{{ item.get_cost|money }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                         <tfoot class="table-group-divider">
                             <tr>
                                 <td colspan="2" class="text-end fw-bold">Total:</td>
-                                <td class="text-end fw-bold">${{ order.get_total_price }}</td>
+                                <td class="text-end fw-bold">{{ order.get_total_price|money }}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -73,18 +74,18 @@
                     <h5 class="card-title mb-3">Payment Summary</h5>
                     <div class="d-flex justify-content-between mb-3">
                         <span>Subtotal:</span>
-                        <span>${{ order.get_subtotal }}</span>
+                        <span>{{ order.get_subtotal|money }}</span>
                     </div>
                     {% if order.discount %}
                     <div class="d-flex justify-content-between mb-3 text-success">
                         <span>Coupon Discount ({{ order.discount }}%):</span>
-                        <span>-${{ order.get_discount }}</span>
+                        <span>-{{ order.get_discount|money }}</span>
                     </div>
                     {% endif %}
                     <hr>
                     <div class="d-flex justify-content-between mb-4">
                         <span class="fw-bold">Total:</span>
-                        <span class="fw-bold">${{ order.get_total_price }}</span>
+                        <span class="fw-bold">{{ order.get_total_price|money }}</span>
                     </div>
                     {% if order.status %}
                         <div class="alert alert-success mb-0 text-center">

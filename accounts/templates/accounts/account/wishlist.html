@@ -1,4 +1,5 @@
 {% extends 'accounts/account/_layout.html' %}
+{% load shop_extras %}
 {% load thumbnail %}
 
 {% block page_title %}Wishlist{% endblock %}
@@ -15,7 +16,7 @@
                 {% endthumbnail %}
                 <div class="card-body">
                     <h3 class="h6"><a href="{{ product.get_absolute_url }}" class="text-decoration-none">{{ product.name }}</a></h3>
-                    <div class="fw-bold mb-1">${{ product.price }}</div>
+                    <div class="fw-bold mb-1">{{ product.price|money }}</div>
                     {% if not product.status %}<div class="small text-danger">No longer available</div>{% endif %}
                     <div class="small text-muted">Saved {{ item.added|date:"M d, Y" }}</div>
                 </div>

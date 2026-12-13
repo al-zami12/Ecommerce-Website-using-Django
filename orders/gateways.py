@@ -125,7 +125,7 @@ class SslcommerzGateway:
             'store_id': settings.SSLCOMMERZ_STORE_ID,
             'store_passwd': settings.SSLCOMMERZ_STORE_PASSWORD,
             'total_amount': f'{payment.amount:.2f}',
-            'currency': settings.SSLCOMMERZ_CURRENCY,
+            'currency': settings.CURRENCY_CODE,
             'tran_id': payment.token,
             'success_url': return_url,
             'fail_url': return_url,
@@ -182,7 +182,7 @@ class SslcommerzGateway:
         if paid != payment.amount:
             return PaymentResult(success=False, message='The amount paid does not match the order.')
 
-        if data.get('currency') != settings.SSLCOMMERZ_CURRENCY:
+        if data.get('currency') != settings.CURRENCY_CODE:
             return PaymentResult(success=False, message='The payment currency does not match the order.')
 
         return PaymentResult(success=True, payment=payment, reference=data.get('bank_tran_id') or val_id)

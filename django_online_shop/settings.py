@@ -18,11 +18,12 @@ env = environ.Env(
     SECRET_KEY=(str, 'django-insecure-dev-only-key-do-not-use-in-production'),
     ALLOWED_HOSTS=(list, ['localhost', '127.0.0.1', '[::1]']),
     DATABASE_URL=(str, f'sqlite:///{BASE_DIR / "db.sqlite3"}'),
+    CURRENCY_CODE=(str, 'BDT'),
+    CURRENCY_SYMBOL=(str, '৳'),
     PAYMENT_GATEWAY=(str, 'orders.gateways.FakeGateway'),
     SSLCOMMERZ_STORE_ID=(str, ''),
     SSLCOMMERZ_STORE_PASSWORD=(str, ''),
     SSLCOMMERZ_SANDBOX=(bool, True),
-    SSLCOMMERZ_CURRENCY=(str, 'BDT'),
 )
 environ.Env.read_env(BASE_DIR / '.env')
 
@@ -127,6 +128,13 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Currency
+# One currency for the whole shop: CURRENCY_SYMBOL is what templates show (through
+# the `money` filter) and CURRENCY_CODE is what the payment gateway charges in.
+
+CURRENCY_CODE = env('CURRENCY_CODE')
+CURRENCY_SYMBOL = env('CURRENCY_SYMBOL')
+
 # Payments
 # Dotted path to the PaymentGateway implementation used at checkout. The default
 # is a local fake gateway; a real provider implements the same two methods.
@@ -137,7 +145,6 @@ PAYMENT_GATEWAY = env('PAYMENT_GATEWAY')
 SSLCOMMERZ_STORE_ID = env('SSLCOMMERZ_STORE_ID')
 SSLCOMMERZ_STORE_PASSWORD = env('SSLCOMMERZ_STORE_PASSWORD')
 SSLCOMMERZ_SANDBOX = env('SSLCOMMERZ_SANDBOX')
-SSLCOMMERZ_CURRENCY = env('SSLCOMMERZ_CURRENCY')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

@@ -24,7 +24,7 @@ def sslcommerz_settings(settings):
     settings.SSLCOMMERZ_STORE_ID = STORE_ID
     settings.SSLCOMMERZ_STORE_PASSWORD = STORE_PASSWORD
     settings.SSLCOMMERZ_SANDBOX = True
-    settings.SSLCOMMERZ_CURRENCY = 'BDT'
+    settings.CURRENCY_CODE = 'BDT'
 
 
 @pytest.fixture

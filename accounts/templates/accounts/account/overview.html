@@ -1,4 +1,5 @@
 {% extends 'accounts/account/_layout.html' %}
+{% load shop_extras %}
 
 {% block page_title %}My Account{% endblock %}
 
@@ -23,7 +24,7 @@
             <li class="list-group-item d-flex justify-content-between align-items-center">
                 <a href="{% url 'orders:detail' order.id %}">Order #{{ order.id }}</a>
                 <span class="text-muted small">{{ order.created|date:"M d, Y" }}</span>
-                <span>${{ order.get_total_price }}</span>
+                <span>{{ order.get_total_price|money }}</span>
                 {% include 'accounts/account/_order_status.html' %}
             </li>
         {% empty %}

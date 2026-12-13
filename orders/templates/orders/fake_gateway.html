@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load shop_extras %}
 
 {% block title %}Payment{% endblock %}
 
@@ -23,7 +24,7 @@
                         <dt class="col-5">Order</dt>
                         <dd class="col-7">#{{ payment.order_id }}</dd>
                         <dt class="col-5">Amount</dt>
-                        <dd class="col-7 h5">${{ payment.amount }}</dd>
+                        <dd class="col-7 h5">{{ payment.amount|money }}</dd>
                         <dt class="col-5">Reference</dt>
                         <dd class="col-7"><code>{{ payment.token }}</code></dd>
                     </dl>
@@ -33,7 +34,7 @@
                         <input type="hidden" name="callback" value="{{ callback }}">
                         <div class="d-grid gap-2">
                             <button type="submit" name="pay" value="1" class="btn btn-success btn-lg">
-                                <i class="fas fa-check me-2"></i>Pay ${{ payment.amount }}
+                                <i class="fas fa-check me-2"></i>Pay {{ payment.amount|money }}
                             </button>
                             <button type="submit" name="cancel" value="1" class="btn btn-outline-secondary">
                                 Cancel payment

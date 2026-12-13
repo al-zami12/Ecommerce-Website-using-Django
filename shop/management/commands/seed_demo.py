@@ -23,13 +23,14 @@ CATEGORIES = [
     ('Home', ['Kitchen', 'Furniture']),
 ]
 
+# Prices are in the shop's currency, taka by default (settings.CURRENCY_CODE).
 PRODUCTS = [
-    ('Aurora 14 Laptop', 'laptops', '1299.00', 'A 14-inch ultrabook with a 12-hour battery and a matte display.'),
-    ('Vector Pro 16', 'laptops', '2149.50', 'Sixteen inches of workstation, built for compiling and rendering.'),
-    ('Pixel Line 7', 'phones', '699.99', 'Compact phone with a camera that behaves well in poor light.'),
-    ('Signal Mini', 'phones', '349.00', 'A small, cheap, stubbornly long-lasting handset.'),
-    ('Copper Kettle', 'kitchen', '89.95', 'Stovetop kettle in hammered copper. Whistles, eventually.'),
-    ('Oak Reading Chair', 'furniture', '459.00', 'Solid oak frame with a wool seat, made to be sat in for hours.'),
+    ('Aurora 14 Laptop', 'laptops', '124900.00', 'A 14-inch ultrabook with a 12-hour battery and a matte display.'),
+    ('Vector Pro 16', 'laptops', '219500.00', 'Sixteen inches of workstation, built for compiling and rendering.'),
+    ('Pixel Line 7', 'phones', '74999.00', 'Compact phone with a camera that behaves well in poor light.'),
+    ('Signal Mini', 'phones', '18500.00', 'A small, cheap, stubbornly long-lasting handset.'),
+    ('Copper Kettle', 'kitchen', '3450.00', 'Stovetop kettle in hammered copper. Whistles, eventually.'),
+    ('Oak Reading Chair', 'furniture', '38900.00', 'Solid oak frame with a wool seat, made to be sat in for hours.'),
 ]
 
 DEMO_PASSWORD = 'demo-pass-4321'
