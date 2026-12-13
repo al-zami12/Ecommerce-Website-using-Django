@@ -99,7 +99,7 @@
                             <form action="{% url 'orders:payment' order.id %}" method="post">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-primary btn-lg w-100">
-                                    <i class="fas fa-credit-card me-2"></i>Proceed to Payment
+                                    {% if order.get_total_price > 0 %}<i class="fas fa-credit-card me-2"></i>Proceed to Payment{% else %}<i class="fas fa-check me-2"></i>Confirm free order{% endif %}
                                 </button>
                             </form>
                         </div>

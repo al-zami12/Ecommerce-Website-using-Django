@@ -71,7 +71,14 @@ def payment(request, order_id):
         messages.info(request, 'This order has already been paid.', 'info')
         return redirect('orders:detail', order.id)
     if order.get_total_price <= 0:
-        messages.error(request, 'This order has nothing to pay.', 'danger')
+        # A gateway cannot charge zero (a 100% coupon, say), so a free order is
+        # confirmed here, under the same row lock verify() takes.
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=order.pk)
+            if not order.status:
+                order.status = True
+                order.save(update_fields=['status', 'updated'])
+        messages.success(request, 'Nothing to pay: your order is confirmed.', 'success')
         return redirect('orders:detail', order.id)
 
     callback_url = request.build_absolute_uri(reverse('orders:verify'))
