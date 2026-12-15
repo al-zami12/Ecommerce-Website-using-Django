@@ -2,6 +2,8 @@
 {% load shop_extras %}
 {% load thumbnail %}
 
+{% block title %}{% if current_category %}{{ current_category.name }} | {% endif %}Online Shop{% endblock %}
+
 {% block content %}
 <!-- Hero Section -->
 <div class="bg-light py-5 mb-5">
@@ -75,19 +77,4 @@
         {% endfor %}
     </div>
 </div>
-
-<!-- Add some custom CSS -->
-{% block extra_css %}
-<style>
-    .hover-shadow:hover {
-        transform: translateY(-3px);
-        transition: all 0.3s ease;
-        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
-    }
-    .card-img-top {
-        height: 200px;
-        object-fit: cover;
-    }
-</style>
-{% endblock %}
 {% endblock %}
