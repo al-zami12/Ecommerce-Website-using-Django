@@ -48,9 +48,13 @@
                                     </td>
                                     <td>{{ item.price|money }}</td>
                                     <td>
-                                        <div class="input-group" style="width: 120px;">
-                                            <span class="input-group-text">{{ item.quantity }}</span>
-                                        </div>
+                                        <form action="{% url 'cart:cart_update' item.product.id %}" method="post"
+                                              class="input-group input-group-sm" style="width: 140px;">
+                                            {% csrf_token %}
+                                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="9"
+                                                   class="form-control" aria-label="Quantity of {{ item.product.name }}">
+                                            <button type="submit" class="btn btn-outline-secondary">Update</button>
+                                        </form>
                                     </td>
                                     <td>{{ item.total_price|money }}</td>
                                     <td>

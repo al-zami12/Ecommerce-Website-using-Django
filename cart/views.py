@@ -32,6 +32,20 @@ def cart_add(request, product_id):
 
 
 @require_POST
+def cart_update(request, product_id):
+    """Set a line's quantity outright, rather than adding to it."""
+    cart = Cart(request)
+    product = get_object_or_404(Product.objects.available(), id=product_id)
+    form = Add2CartForm(request.POST)
+    if form.is_valid():
+        cart.add(product=product, quantity=form.cleaned_data['quantity'], override=True)
+        messages.success(request, f'{product.name}: quantity updated.', 'success')
+    else:
+        messages.error(request, 'Please choose a quantity between 1 and 9.', 'danger')
+    return redirect('cart:detail')
+
+
+@require_POST
 def cart_remove(request, product_id):
     """Removal is a POST because it changes state and needs CSRF protection."""
     cart = Cart(request)
