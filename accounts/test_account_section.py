@@ -461,3 +461,25 @@ class TestSeedDemo:
         assert customer.payment_methods.count() == 2
         assert customer.wishlist_items.count() == 2
         assert customer.reviews.count() == 1
+
+    def test_draws_an_image_for_every_demo_product(self, db, media_root):
+        call_command('seed_demo', stdout=io.StringIO())
+        from PIL import Image
+
+        from shop.models import Product
+        products = Product.objects.all()
+        assert products.count() == 6
+        for product in products:
+            assert product.image.name == f'products/demo/{product.slug}.png'
+            with Image.open(media_root / product.image.name) as image:
+                assert image.size == (800, 800)
+
+    def test_resets_demo_products_it_finds(self, db):
+        call_command('seed_demo', stdout=io.StringIO())
+        from shop.models import Product
+        Product.objects.filter(slug='copper-kettle').update(price=1, status=False)
+
+        call_command('seed_demo', stdout=io.StringIO())
+
+        kettle = Product.objects.get(slug='copper-kettle')
+        assert kettle.status and kettle.price > 1

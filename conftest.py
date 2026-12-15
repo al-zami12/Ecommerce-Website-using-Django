@@ -10,6 +10,13 @@ from shop.models import Category, Product
 PASSWORD = 'sturdy-test-passphrase-42'
 
 
+@pytest.fixture(autouse=True)
+def media_root(settings, tmp_path):
+    """Uploads, thumbnails and demo images written by tests go to a temp folder."""
+    settings.MEDIA_ROOT = tmp_path / 'media'
+    return settings.MEDIA_ROOT
+
+
 @pytest.fixture
 def password():
     return PASSWORD

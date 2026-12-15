@@ -161,6 +161,7 @@ cython_debug/
 
 /staticfiles
 
-# Generated thumbnails (sorl-thumbnail rebuilds them) and local demo databases
-media/cache/
+# Uploaded and generated media: product uploads, the demo images seed_demo draws,
+# and sorl-thumbnail's cache. None of it belongs in git. Also local demo databases.
+/media/
 *.sqlite3

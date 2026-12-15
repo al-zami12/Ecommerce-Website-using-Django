@@ -1,21 +1,20 @@
 """Populate the database with enough data to click through the shop.
 
 Idempotent: every row is looked up by a natural key first, so running it twice
-changes nothing. Product images reuse whatever is already in MEDIA_ROOT/products,
-falling back to a generated placeholder if that directory is empty.
+changes nothing. The six demo products are reset to the values below each time,
+and their images are drawn by shop.demo_images rather than stored in git.
 """
 
 from datetime import timedelta
 from decimal import Decimal
-from itertools import cycle
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import Address, PaymentMethod, User, WishlistItem
 from orders.models import Coupon
+from shop.demo_images import ensure_product_image
 from shop.models import Category, Product, Review
 
 CATEGORIES = [
@@ -68,20 +67,19 @@ class Command(BaseCommand):
         return subcategories
 
     def _create_products(self, subcategories):
-        images = cycle(self._available_images())
         for name, category_slug, price, description in PRODUCTS:
-            product, created = Product.objects.get_or_create(
-                slug=self._slug(name),
+            slug = self._slug(name)
+            product, _ = Product.objects.update_or_create(
+                slug=slug,
                 defaults={
                     'name': name,
                     'description': description,
                     'price': Decimal(price),
                     'status': True,
-                    'image': next(images),
+                    'image': ensure_product_image(slug, name, category_slug),
                 },
             )
-            if created:
-                product.category.set([subcategories[category_slug]])
+            product.category.set([subcategories[category_slug]])
 
     def _create_users(self):
         if not User.objects.filter(email='admin@example.com').exists():
@@ -137,27 +135,6 @@ class Command(BaseCommand):
                 'status': True,
             },
         )
-
-    def _available_images(self):
-        """Paths relative to MEDIA_ROOT, as ImageField stores them."""
-        products_dir = settings.MEDIA_ROOT / 'products'
-        paths = sorted(
-            path.relative_to(settings.MEDIA_ROOT).as_posix()
-            for path in products_dir.rglob('*')
-            if path.is_file() and path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp'}
-        ) if products_dir.exists() else []
-
-        return paths or [self._make_placeholder()]
-
-    def _make_placeholder(self):
-        from PIL import Image
-
-        relative = 'products/placeholder.png'
-        target = settings.MEDIA_ROOT / relative
-        if not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            Image.new('RGB', (600, 600), (222, 226, 230)).save(target)
-        return relative
 
     @staticmethod
     def _slug(name):
