@@ -53,6 +53,8 @@
                     {% endthumbnail %}
                     <div class="card-body">
                         <h5 class="card-title mb-1">{{ product.name }}</h5>
+                        {% if not product.in_stock %}<span class="badge bg-secondary mb-1">Out of stock</span>
+                        {% elif product.low_stock %}<span class="badge bg-warning text-dark mb-1">Only {{ product.stock }} left</span>{% endif %}
 
                         <!-- ⭐ Star Rating -->
                         <p class="text-warning mb-2" style="font-size: 0.9rem;">

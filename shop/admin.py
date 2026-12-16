@@ -17,10 +17,11 @@ class ReviewInline(admin.TabularInline):  # ✅ Inline for Product page
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'price', 'status')
+    list_display = ('name', 'price', 'stock', 'status')
     prepopulated_fields = {'slug': ('name',)}
     list_filter = ('status', 'created')
-    list_editable = ('price', 'status')
+    list_editable = ('price', 'stock', 'status')
+    search_fields = ('name', 'slug')
     raw_id_fields = ('category',)
     inlines = [ReviewInline]  # ✅ Add reviews inline
 

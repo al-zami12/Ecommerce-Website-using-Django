@@ -32,6 +32,9 @@ PRODUCTS = [
     ('Oak Reading Chair', 'furniture', '38900.00', 'Solid oak frame with a wool seat, made to be sat in for hours.'),
 ]
 
+# Units on hand per product, in PRODUCTS order: one sold out, one nearly.
+DEMO_STOCK = [12, 3, 25, 0, 40, 8]
+
 DEMO_PASSWORD = 'demo-pass-4321'
 
 
@@ -67,7 +70,7 @@ class Command(BaseCommand):
         return subcategories
 
     def _create_products(self, subcategories):
-        for name, category_slug, price, description in PRODUCTS:
+        for (name, category_slug, price, description), stock in zip(PRODUCTS, DEMO_STOCK):
             slug = self._slug(name)
             product, _ = Product.objects.update_or_create(
                 slug=slug,
@@ -76,6 +79,7 @@ class Command(BaseCommand):
                     'description': description,
                     'price': Decimal(price),
                     'status': True,
+                    'stock': stock,
                     'image': ensure_product_image(slug, name, category_slug),
                 },
             )

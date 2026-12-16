@@ -49,6 +49,7 @@ def product(db, category):
         slug='test-widget',
         description='A widget, for testing.',
         price=Decimal('19.99'),
+        stock=50,
         image='products/test-widget.png',
     )
     product.category.set([category])
@@ -64,6 +65,7 @@ def make_product(db):
             description=kwargs.pop('description', 'Description.'),
             price=Decimal(price),
             image=kwargs.pop('image', f'products/{slug}.png'),
+            stock=kwargs.pop('stock', 50),
             **kwargs,
         )
     return _make

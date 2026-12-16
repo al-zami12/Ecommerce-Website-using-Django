@@ -57,7 +57,11 @@
                 <span class="h3 text-primary">{{ product.price|money }}</span>
             </div>
 
-            {% if product.status %}
+            {% if product.status and product.in_stock %}
+            <p class="mb-2 {% if product.low_stock %}text-warning fw-semibold{% else %}text-success{% endif %}">
+                <i class="fas fa-box me-1"></i>
+                {% if product.low_stock %}Only {{ product.stock }} left{% else %}In stock{% endif %}
+            </p>
             <!-- Add to Cart Form -->
             <form action="{% url 'cart:cart_add' product.id %}" method="post" class="mb-4">
                 {% csrf_token %}
@@ -72,6 +76,8 @@
                     </div>
                 </div>
             </form>
+            {% elif product.status %}
+            <div class="alert alert-secondary mb-4">Out of stock. Add it to your wishlist and check back soon.</div>
             {% else %}
             <div class="alert alert-secondary mb-4">This product is no longer available.</div>
             {% endif %}

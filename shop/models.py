@@ -41,6 +41,7 @@ class Product(models.Model):
     description = models.TextField()
     price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
     status = models.BooleanField(default=True)
+    stock = models.PositiveIntegerField(default=0, help_text='Units on hand. Placing an order takes them off.')
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -54,6 +55,16 @@ class Product(models.Model):
 
     def get_absolute_url(self):
         return reverse('shop:product_detail', args=[self.slug])
+
+    LOW_STOCK = 5
+
+    @property
+    def in_stock(self):
+        return self.stock > 0
+
+    @property
+    def low_stock(self):
+        return 0 < self.stock <= self.LOW_STOCK
 
     def average_rating(self):
         # `avg_rating` comes from with_average_rating(). Fall back to a direct
