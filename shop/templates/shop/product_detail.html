@@ -8,6 +8,9 @@
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{% url 'shop:home' %}">Home</a></li>
+            {% with category=product.category.all|first %}{% if category %}
+            <li class="breadcrumb-item"><a href="{{ category.get_absolute_url }}">{{ category.name }}</a></li>
+            {% endif %}{% endwith %}
             <li class="breadcrumb-item active">{{ product.name }}</li>
         </ol>
     </nav>
@@ -103,18 +106,18 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <h3 class="h5 mb-3">Product Details</h3>
-                    <ul class="list-unstyled">
+                    {# Only facts the shop can stand behind: no blanket shipping or stock promises. #}
+                    <ul class="list-unstyled mb-0">
                         <li class="mb-2">
-                            <i class="fas fa-check text-success me-2"></i>
-                            Free shipping
-                        </li>
-                        <li class="mb-2">
-                            <i class="fas fa-check text-success me-2"></i>
-                            Available in stock
+                            <i class="fas fa-tags text-secondary me-2"></i>
+                            Category:
+                            {% for category in product.category.all %}
+                                <a href="{{ category.get_absolute_url }}">{{ category.name }}</a>{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
                         </li>
                         <li>
-                            <i class="fas fa-check text-success me-2"></i>
-                            Secure payment
+                            <i class="fas fa-lock text-secondary me-2"></i>
+                            You pay on the payment provider's secure page; the shop never sees your card.
                         </li>
                     </ul>
                 </div>

@@ -38,3 +38,17 @@ class TestCategoryPages:
         assert '<h2 class="mb-0">Phones</h2>' in page
         assert 'Show all products' in page
         assert 'No products here yet.' in page
+
+
+@pytest.mark.django_db
+class TestProductDetails:
+    def test_makes_no_blanket_shipping_or_stock_promises(self, client, product):
+        page = client.get(product.get_absolute_url()).content.decode()
+
+        assert 'Free shipping' not in page
+        assert 'Available in stock' not in page
+
+    def test_links_the_products_category(self, client, product, category):
+        page = client.get(product.get_absolute_url()).content.decode()
+
+        assert category.get_absolute_url() in page
