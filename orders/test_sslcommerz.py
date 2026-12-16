@@ -227,3 +227,26 @@ class TestVerify:
 
         order.refresh_from_db()
         assert order.is_paid
+
+
+@pytest.mark.django_db
+class TestDeliveryAddress:
+    def test_sends_the_orders_delivery_address(self, client, user, order, fake_api):
+        Order.objects.filter(pk=order.pk).update(
+            ship_name='Rahim Uddin', ship_line1='House 12', ship_city='Dhaka',
+            ship_postal_code='1205', ship_country='Bangladesh')
+
+        start_payment(client, user, order)
+
+        _, fields = fake_api.posts[0]
+        assert fields['cus_add1'] == 'House 12'
+        assert fields['shipping_method'] == 'YES'
+        assert fields['ship_name'] == 'Rahim Uddin'
+        assert fields['ship_postcode'] == '1205'
+
+    def test_an_order_without_an_address_ships_nothing(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+
+        _, fields = fake_api.posts[0]
+        assert fields['cus_add1'] == 'N/A'
+        assert fields['shipping_method'] == 'NO'

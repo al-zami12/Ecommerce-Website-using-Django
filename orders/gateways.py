@@ -133,10 +133,14 @@ class SslcommerzGateway:
             'cus_name': user.full_name,
             'cus_email': user.email,
             'cus_phone': user.phone_number,
-            'cus_add1': 'N/A',
-            'cus_city': 'N/A',
-            'cus_country': 'Bangladesh',
-            'shipping_method': 'NO',
+            # The delivery address copied onto the order at checkout. Orders
+            # placed before checkout asked for one fall back to N/A.
+            'cus_add1': order.ship_line1 or 'N/A',
+            'cus_add2': order.ship_line2,
+            'cus_city': order.ship_city or 'N/A',
+            'cus_postcode': order.ship_postal_code or 'N/A',
+            'cus_country': order.ship_country or 'Bangladesh',
+            **self._shipping(order),
             'num_of_item': order.items.count(),
             'product_name': f'Order #{order.id}',
             'product_category': 'general',
@@ -186,6 +190,20 @@ class SslcommerzGateway:
             return PaymentResult(success=False, message='The payment currency does not match the order.')
 
         return PaymentResult(success=True, payment=payment, reference=data.get('bank_tran_id') or val_id)
+
+    @staticmethod
+    def _shipping(order: Order) -> dict:
+        if not order.ship_line1:
+            return {'shipping_method': 'NO'}
+        return {
+            'shipping_method': 'YES',
+            'ship_name': order.ship_name,
+            'ship_add1': order.ship_line1,
+            'ship_add2': order.ship_line2,
+            'ship_city': order.ship_city,
+            'ship_postcode': order.ship_postal_code or 'N/A',
+            'ship_country': order.ship_country,
+        }
 
     @staticmethod
     def _base_url() -> str:
