@@ -5,6 +5,7 @@ from orders import views
 app_name = 'orders'
 
 urlpatterns = [
+    path('checkout/', views.checkout, name='checkout'),
     path('create/', views.order_create, name='order_create'),
     path('<int:order_id>/', views.detail, name='detail'),
     # No price in the URL: the amount is computed from the order server-side.

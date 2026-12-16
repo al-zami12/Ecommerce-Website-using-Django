@@ -9,16 +9,48 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.models import Address
 from cart.utils.cart import Cart
-from orders.forms import CouponForm
+from orders.forms import CheckoutForm, CouponForm
 from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.models import Coupon, Order, OrderItem, Payment
+
+
+def _checkout_initial(request):
+    """Prefill from ?address=<id> (one of the user's own) or their default address."""
+    addresses = request.user.addresses.all()
+    chosen = None
+    if request.GET.get('address', '').isdigit():
+        chosen = addresses.filter(pk=request.GET['address']).first()
+    chosen = chosen or addresses.filter(is_default=True).first()
+    if chosen:
+        return CheckoutForm.initial_from(chosen), chosen
+    return {'ship_name': request.user.full_name, 'ship_phone': request.user.phone_number}, None
+
+
+def _render_checkout(request, form, lines, cart, chosen=None):
+    return render(request, 'orders/checkout.html', {
+        'form': form, 'lines': lines, 'cart': cart, 'chosen': chosen,
+        'addresses': request.user.addresses.all(),
+    })
+
+
+@login_required
+def checkout(request):
+    """Step between the cart and the order: where should it be delivered?"""
+    cart = Cart(request)
+    lines = list(cart)
+    if not lines:
+        messages.error(request, 'Your cart is empty.', 'danger')
+        return redirect('cart:detail')
+    initial, chosen = _checkout_initial(request)
+    return _render_checkout(request, CheckoutForm(initial=initial), lines, cart, chosen)
 
 
 @login_required
 @require_POST
 def order_create(request):
-    """Turn the session cart into an order.
+    """Turn the session cart and the checkout form into an order.
 
     Prices are read from the Product rows, not from the session: the session is
     signed but it is still a client-held copy, and it can be stale if a price
@@ -32,8 +64,13 @@ def order_create(request):
         messages.error(request, 'Your cart is empty.', 'danger')
         return redirect('cart:detail')
 
+    form = CheckoutForm(request.POST)
+    if not form.is_valid():
+        return _render_checkout(request, form, lines, cart)
+    address = {name: form.cleaned_data[name] for name in Order.SHIPPING_FIELDS}
+
     with transaction.atomic():
-        order = Order.objects.create(user=request.user)
+        order = Order.objects.create(user=request.user, **address)
         OrderItem.objects.bulk_create([
             OrderItem(
                 order=order,
@@ -44,10 +81,20 @@ def order_create(request):
             )
             for item in lines
         ])
+        if form.cleaned_data['save_address']:
+            _save_address(request.user, address)
 
     # Only after the order is safely committed, so a rollback cannot lose the cart.
     cart.clear()
     return redirect('orders:detail', order.id)
+
+
+def _save_address(user, address):
+    fields = dict(recipient_name=address['ship_name'], phone_number=address['ship_phone'],
+                  line1=address['ship_line1'], line2=address['ship_line2'], city=address['ship_city'],
+                  postal_code=address['ship_postal_code'], country=address['ship_country'])
+    if not user.addresses.filter(**fields).exists():
+        Address.objects.create(user=user, label=address['ship_city'] or 'Delivery', **fields)
 
 
 @login_required

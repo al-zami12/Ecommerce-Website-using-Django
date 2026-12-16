@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load shop_extras %}
+
+{% block title %}Checkout | Online Shop{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="h2 mb-4">Checkout</h1>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            {% if addresses %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Your saved addresses</h2>
+                    <div class="list-group">
+                        {% for address in addresses %}
+                        <a href="?address={{ address.pk }}"
+                           class="list-group-item list-group-item-action {% if chosen and chosen.pk == address.pk %}active{% endif %}">
+                            <span class="fw-semibold">{{ address.label }}</span>
+                            {% if address.is_default %}<span class="badge bg-secondary ms-1">Default</span>{% endif %}
+                            <div class="small">{{ address.lines|join:", " }}</div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">Pick one to fill in the form below, then check it.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Delivery address</h2>
+                    <form action="{% url 'orders:order_create' %}" method="post" novalidate>
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            {% for field in form %}
+                                {% if field.name == 'save_address' %}
+                                <div class="col-12 form-check ms-2">
+                                    {{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                </div>
+                                {% else %}
+                                <div class="{% if field.name == 'ship_line1' or field.name == 'ship_line2' %}col-12{% else %}col-md-6{% endif %}">
+                                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% for error in field.errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg mt-4">
+                            <i class="fas fa-check me-2"></i>Place order
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Your order</h2>
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for item in lines %}
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>{{ item.product.name }} &times; {{ item.quantity }}</span>
+                            <span>{{ item.total_price|money }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="d-flex justify-content-between fw-bold">
+                        <span>Total</span><span>{{ cart.get_total_price|money }}</span>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">You can add a coupon on the next page, before paying.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

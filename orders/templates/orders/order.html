@@ -50,6 +50,17 @@
 
         <!-- Coupon & Payment -->
         <div class="col-lg-4">
+            {% if order.shipping_lines %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Delivery address</h5>
+                    <address class="mb-0">
+                        {% for line in order.shipping_lines %}{{ line }}<br>{% endfor %}
+                        {% if order.ship_phone %}<span class="text-muted">{{ order.ship_phone }}</span>{% endif %}
+                    </address>
+                </div>
+            </div>
+            {% endif %}
             {% if order.is_pending %}
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white">

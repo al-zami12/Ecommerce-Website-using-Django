@@ -5,6 +5,7 @@ from django.urls import reverse
 
 from cart.utils.cart import CART_SESSION_ID
 from orders.models import Order
+from orders.testdata import CHECKOUT_ADDRESS
 
 
 def add(client, product, quantity=1):
@@ -34,7 +35,7 @@ class TestHiddenProducts:
         add(client, still_on_sale)
         hide(product)
 
-        client.post(reverse('orders:order_create'))
+        client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert list(Order.objects.get().items.values_list('product__slug', flat=True)) == ['still-on-sale']
 
@@ -43,7 +44,7 @@ class TestHiddenProducts:
         add(client, product)
         hide(product)
 
-        response = client.post(reverse('orders:order_create'))
+        response = client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert response.status_code == 302
         assert response.url == reverse('cart:detail')

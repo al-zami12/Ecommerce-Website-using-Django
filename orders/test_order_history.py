@@ -7,6 +7,7 @@ from django.db.models import ProtectedError
 from django.urls import reverse
 
 from orders.models import Order, OrderItem
+from orders.testdata import CHECKOUT_ADDRESS
 
 
 @pytest.fixture
@@ -41,7 +42,7 @@ class TestOrderHistory:
         client.force_login(user)
         client.post(reverse('cart:cart_add', args=[product.id]), {'quantity': 1})
 
-        client.post(reverse('orders:order_create'))
+        client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert OrderItem.objects.get().product_name == product.name
 

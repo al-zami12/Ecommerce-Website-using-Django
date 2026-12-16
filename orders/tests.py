@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from cart.utils.cart import CART_SESSION_ID
 from orders.models import Coupon, Order, OrderItem, Payment
+from orders.testdata import CHECKOUT_ADDRESS
 
 
 @pytest.fixture
@@ -41,7 +42,7 @@ def fill_cart(client, product, quantity=2):
 @pytest.mark.django_db
 class TestOrderCreate:
     def test_requires_login(self, client, product):
-        response = client.post(reverse('orders:order_create'))
+        response = client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert response.status_code == 302
         assert reverse('accounts:login') in response.url
@@ -58,7 +59,7 @@ class TestOrderCreate:
         client.force_login(user)
         fill_cart(client, product, quantity=2)
 
-        response = client.post(reverse('orders:order_create'))
+        response = client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         created = Order.objects.get()
         assert response.status_code == 302
@@ -70,14 +71,14 @@ class TestOrderCreate:
         client.force_login(user)
         fill_cart(client, product)
 
-        client.post(reverse('orders:order_create'))
+        client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert client.session.get(CART_SESSION_ID, {}) == {}
 
     def test_rejects_an_empty_cart(self, client, user):
         client.force_login(user)
 
-        response = client.post(reverse('orders:order_create'))
+        response = client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert response.status_code == 302
         assert response.url == reverse('cart:detail')
@@ -91,7 +92,7 @@ class TestOrderCreate:
         session[CART_SESSION_ID][str(product.id)]['price'] = '0.01'
         session.save()
 
-        client.post(reverse('orders:order_create'))
+        client.post(reverse('orders:order_create'), CHECKOUT_ADDRESS)
 
         assert Order.objects.get().items.get().price == product.price
 
