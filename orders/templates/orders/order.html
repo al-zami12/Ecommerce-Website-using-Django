@@ -106,6 +106,10 @@
                                     {% if order.get_total_price > 0 %}<i class="fas fa-credit-card me-2"></i>Proceed to Payment{% else %}<i class="fas fa-check me-2"></i>Confirm free order{% endif %}
                                 </button>
                             </form>
+                            <form action="{% url 'orders:cancel' order.id %}" method="post" class="mt-2">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link btn-sm text-danger w-100">Cancel this order</button>
+                            </form>
                         </div>
                     {% endif %}
                 </div>

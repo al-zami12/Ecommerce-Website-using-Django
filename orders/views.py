@@ -146,6 +146,21 @@ def verify(request):
 
 @login_required
 @require_POST
+def order_cancel(request, order_id):
+    """A customer may cancel an order until it is paid; after that it is the shop's to refund."""
+    with transaction.atomic():
+        order = get_object_or_404(Order.objects.select_for_update(), id=order_id, user=request.user)
+        if not order.is_pending:
+            messages.error(request, 'Only an order that is still awaiting payment can be cancelled.', 'danger')
+            return redirect('orders:detail', order.id)
+        order.status = Order.Status.CANCELLED
+        order.save(update_fields=['status', 'updated'])
+    messages.success(request, f'Order #{order.id} was cancelled.', 'success')
+    return redirect('orders:detail', order.id)
+
+
+@login_required
+@require_POST
 def coupon_apply(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
 
