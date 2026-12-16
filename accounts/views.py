@@ -35,9 +35,9 @@ def user_login(request):
             user = authenticate(request, email=data['email'], password=data['password'])
             if user is not None:
                 login(request, user)
-                messages.success(request, 'login successfully', 'success')
+                messages.success(request, f'Welcome back, {user.full_name}.', 'success')
                 return redirect(safe_redirect_target(request))
-            messages.error(request, 'email or password is wrong', 'danger')
+            messages.error(request, 'That email and password do not match an account.', 'danger')
     else:
         form = UserLoginForm()
     return render(request, 'accounts/login.html', {
@@ -49,7 +49,7 @@ def user_login(request):
 @require_POST
 def user_logout(request):
     logout(request)
-    messages.success(request, 'logout successfully', 'success')
+    messages.success(request, 'You have been logged out.', 'success')
     return redirect('shop:home')
 
 
@@ -62,7 +62,7 @@ def register(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            messages.success(request, 'you registered successfully', 'success')
+            messages.success(request, 'Welcome! Your account is ready.', 'success')
             return redirect('shop:home')
     else:
         form = UserRegistrationForm()

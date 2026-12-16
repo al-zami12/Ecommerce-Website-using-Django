@@ -4,9 +4,9 @@ from django.contrib.auth.models import BaseUserManager
 class MyUserManager(BaseUserManager):
     def create_user(self, email, full_name, phone_number, password=None):
         if not email:
-            raise ValueError('users must have Email')
+            raise ValueError('Users must have an email address.')
         if not full_name:
-            raise ValueError('users must have Full Name')
+            raise ValueError('Users must have a full name.')
 
         user = self.model(email=self.normalize_email(email), phone_number=phone_number, full_name=full_name)
         if password:

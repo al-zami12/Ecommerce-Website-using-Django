@@ -15,8 +15,8 @@ class UserCreationForm(forms.ModelForm):
     the public signup and the admin enforce exactly the same password rules.
     """
 
-    password1 = forms.CharField(label='password', widget=forms.PasswordInput)
-    password2 = forms.CharField(label='confirm password', widget=forms.PasswordInput)
+    password1 = forms.CharField(label='Password', widget=forms.PasswordInput)
+    password2 = forms.CharField(label='Confirm password', widget=forms.PasswordInput)
 
     class Meta:
         model = User
@@ -26,7 +26,7 @@ class UserCreationForm(forms.ModelForm):
         cd = self.cleaned_data
         password1, password2 = cd.get('password1'), cd.get('password2')
         if password1 and password2 and password1 != password2:
-            raise ValidationError('passwords must match')
+            raise ValidationError('The two passwords do not match.')
         return password2
 
     def _post_clean(self):
@@ -74,11 +74,11 @@ class UserRegistrationForm(UserCreationForm):
     """
 
     password1 = forms.CharField(
-        label='password',
+        label='Password',
         widget=forms.PasswordInput(attrs={'class': 'form-control'}),
     )
     password2 = forms.CharField(
-        label='confirm password',
+        label='Confirm password',
         widget=forms.PasswordInput(attrs={'class': 'form-control'}),
     )
 
