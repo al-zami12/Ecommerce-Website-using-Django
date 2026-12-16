@@ -85,3 +85,15 @@ class TestOrderStatus:
 
         assert not order.payments.exists()
         assert Order.objects.get(pk=order.pk).status == Order.Status.CANCELLED
+
+
+@pytest.mark.django_db
+class TestShippingAddress:
+    def test_shipping_lines_skip_blanks(self, user):
+        order = Order(user=user, ship_name='Rahim Uddin', ship_line1='House 12', ship_city='Dhaka',
+                      ship_postal_code='1205', ship_country='Bangladesh')
+
+        assert order.shipping_lines() == ['Rahim Uddin', 'House 12', 'Dhaka 1205', 'Bangladesh']
+
+    def test_older_orders_have_no_address(self, user):
+        assert Order.objects.create(user=user).shipping_lines() == []

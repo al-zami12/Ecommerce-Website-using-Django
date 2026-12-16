@@ -44,6 +44,17 @@ class Order(models.Model):
     updated = models.DateTimeField(auto_now=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
+
+    # The delivery address, copied from the checkout form. Copied, not linked to
+    # accounts.Address: editing a saved address later must not change where a
+    # past order was sent. Blank only on orders placed before checkout asked.
+    ship_name = models.CharField('recipient name', max_length=100, blank=True)
+    ship_phone = models.CharField('phone number', max_length=20, blank=True)
+    ship_line1 = models.CharField('address line 1', max_length=200, blank=True)
+    ship_line2 = models.CharField('address line 2', max_length=200, blank=True)
+    ship_city = models.CharField('city', max_length=100, blank=True)
+    ship_postal_code = models.CharField('postal code', max_length=20, blank=True)
+    ship_country = models.CharField('country', max_length=100, blank=True)
     coupon = models.ForeignKey(Coupon, on_delete=models.SET_NULL, related_name='orders', null=True, blank=True)
     discount = models.IntegerField(blank=True, null=True, default=None)
 
@@ -52,6 +63,15 @@ class Order(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.id}"
+
+    SHIPPING_FIELDS = ('ship_name', 'ship_phone', 'ship_line1', 'ship_line2', 'ship_city',
+                       'ship_postal_code', 'ship_country')
+
+    def shipping_lines(self):
+        """The delivery address as printable lines, skipping blanks."""
+        city = ' '.join(part for part in (self.ship_city, self.ship_postal_code) if part)
+        lines = (self.ship_name, self.ship_line1, self.ship_line2, city, self.ship_country)
+        return [line for line in lines if line]
 
     @property
     def is_paid(self):

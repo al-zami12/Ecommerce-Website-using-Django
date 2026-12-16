@@ -24,6 +24,10 @@ class OrderAdmin(admin.ModelAdmin):
     list_select_related = ('user',)
     raw_id_fields = ('coupon',)
     readonly_fields = ('paid_at',)
+    fieldsets = (
+        (None, {'fields': ('user', 'status', 'paid_at', 'coupon', 'discount')}),
+        ('Delivery address', {'fields': Order.SHIPPING_FIELDS}),
+    )
     inlines = (OrderItemInline, PaymentInline)
     actions = ('mark_shipped', 'mark_delivered')
 
