@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from orders.models import Coupon, Order, OrderItem, Payment
 
@@ -18,12 +18,33 @@ class PaymentInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'created', 'status', 'discount')
+    list_display = ('id', 'user', 'created', 'status', 'paid_at', 'discount')
     list_filter = ('status', 'created')
     search_fields = ('id', 'user__email')
     list_select_related = ('user',)
     raw_id_fields = ('coupon',)
+    readonly_fields = ('paid_at',)
     inlines = (OrderItemInline, PaymentInline)
+    actions = ('mark_shipped', 'mark_delivered')
+
+    def _advance(self, request, queryset, from_status, to_status):
+        # Only orders in the right state move on: a pending (unpaid) order can
+        # never be marked shipped by a stray tick in the list.
+        moved = queryset.filter(status=from_status).update(status=to_status)
+        skipped = queryset.count() - moved
+        label = Order.Status(to_status).label.lower()
+        self.message_user(request, f'{moved} order(s) marked {label}.')
+        if skipped:
+            self.message_user(request, f'{skipped} order(s) skipped: they were not '
+                                       f'{Order.Status(from_status).label.lower()}.', messages.WARNING)
+
+    @admin.action(description='Mark selected paid orders as shipped')
+    def mark_shipped(self, request, queryset):
+        self._advance(request, queryset, Order.Status.PAID, Order.Status.SHIPPED)
+
+    @admin.action(description='Mark selected shipped orders as delivered')
+    def mark_delivered(self, request, queryset):
+        self._advance(request, queryset, Order.Status.SHIPPED, Order.Status.DELIVERED)
 
 
 @admin.register(Coupon)
