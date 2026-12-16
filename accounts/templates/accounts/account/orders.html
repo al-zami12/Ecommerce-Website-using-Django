@@ -16,7 +16,7 @@
                 {% include 'accounts/account/_order_status.html' %}
                 <span class="fw-bold">{{ order.get_total_price|money }}</span>
                 <a href="{% url 'orders:detail' order.id %}" class="btn btn-sm btn-outline-primary">
-                    {% if order.status %}View{% else %}View and pay{% endif %}
+                    {% if order.is_pending %}View and pay{% else %}View{% endif %}
                 </a>
             </div>
         </div>

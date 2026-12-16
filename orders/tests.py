@@ -196,7 +196,7 @@ class TestCoupons:
         assert response.status_code == 302
 
     def test_coupon_refused_on_a_paid_order(self, client, user, order, valid_coupon):
-        order.status = True
+        order.status = Order.Status.PAID
         order.save()
         client.force_login(user)
 
@@ -238,7 +238,7 @@ class TestPayment:
         client.get(confirm.url)
 
         order.refresh_from_db()
-        assert order.status is True
+        assert order.is_paid
         assert Payment.objects.get().status == Payment.Status.PAID
 
     def test_cancelling_leaves_the_order_unpaid(self, client, user, order):
@@ -249,7 +249,7 @@ class TestPayment:
         client.get(cancelled.url)
 
         order.refresh_from_db()
-        assert order.status is False
+        assert not order.is_paid
         assert Payment.objects.get().status == Payment.Status.FAILED
 
     def test_replayed_callback_is_harmless(self, client, user, order):
@@ -261,7 +261,7 @@ class TestPayment:
         client.get(confirm.url)
 
         order.refresh_from_db()
-        assert order.status is True
+        assert order.is_paid
         assert Payment.objects.count() == 1
 
     def test_forged_token_is_rejected(self, client, user, order):
@@ -272,7 +272,7 @@ class TestPayment:
 
         order.refresh_from_db()
         assert response.status_code == 302
-        assert order.status is False
+        assert not order.is_paid
 
     def test_another_user_cannot_open_the_gateway_page(self, client, user, other_user, order):
         client.force_login(user)
@@ -284,7 +284,7 @@ class TestPayment:
         assert response.status_code == 404
 
     def test_paying_twice_is_refused_at_the_start(self, client, user, order):
-        order.status = True
+        order.status = Order.Status.PAID
         order.save()
         client.force_login(user)
 
@@ -305,7 +305,7 @@ class TestPayment:
         client.get(confirm.url)
 
         order.refresh_from_db()
-        assert order.status is False
+        assert not order.is_paid
         assert Payment.objects.get().status == Payment.Status.FAILED
 
 

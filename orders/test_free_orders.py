@@ -28,7 +28,7 @@ class TestFreeOrders:
 
         free_order.refresh_from_db()
         assert response.status_code == 302
-        assert free_order.status
+        assert free_order.is_paid
         assert not Payment.objects.exists()
 
     def test_the_order_page_offers_to_confirm_it(self, client, user, free_order):
@@ -44,4 +44,4 @@ class TestFreeOrders:
         response = client.post(reverse('orders:payment', args=[free_order.id]))
 
         assert response.status_code == 404
-        assert not Order.objects.get(pk=free_order.pk).status
+        assert not Order.objects.get(pk=free_order.pk).is_paid

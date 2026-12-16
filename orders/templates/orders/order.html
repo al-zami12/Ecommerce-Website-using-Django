@@ -50,7 +50,7 @@
 
         <!-- Coupon & Payment -->
         <div class="col-lg-4">
-            {% if not order.status %}
+            {% if order.is_pending %}
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white">
                     <h5 class="mb-0">Apply Coupon</h5>
@@ -87,10 +87,13 @@
                         <span class="fw-bold">Total:</span>
                         <span class="fw-bold">{{ order.get_total_price|money }}</span>
                     </div>
-                    {% if order.status %}
+                    {% if order.is_paid %}
                         <div class="alert alert-success mb-0 text-center">
                             <i class="fas fa-check-circle me-2"></i>This order has been paid.
+                            <div class="small mt-1">Status: {{ order.get_status_display }}</div>
                         </div>
+                    {% elif order.status == 'cancelled' %}
+                        <div class="alert alert-secondary mb-0 text-center">This order was cancelled.</div>
                     {% else %}
                         <div class="d-grid">
                             {% comment %}

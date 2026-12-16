@@ -119,7 +119,7 @@ class TestOverviewAndOrders:
         assert reverse('orders:detail', args=[theirs.id]).encode() not in response.content
 
     def test_orders_page_shows_paid_and_unpaid(self, logged_in, user, product):
-        paid = Order.objects.create(user=user, status=True)
+        paid = Order.objects.create(user=user, status=Order.Status.PAID)
         OrderItem.objects.create(order=paid, product=product, price=Decimal('10.00'), quantity=2)
         Order.objects.create(user=user)
         response = logged_in.get(reverse('accounts:orders'))

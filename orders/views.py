@@ -70,17 +70,19 @@ def payment(request, order_id):
     """
     order = get_object_or_404(Order, id=order_id, user=request.user)
 
-    if order.status:
+    if order.is_paid:
         messages.info(request, 'This order has already been paid.', 'info')
+        return redirect('orders:detail', order.id)
+    if order.status == Order.Status.CANCELLED:
+        messages.error(request, 'This order was cancelled.', 'danger')
         return redirect('orders:detail', order.id)
     if order.get_total_price <= 0:
         # A gateway cannot charge zero (a 100% coupon, say), so a free order is
         # confirmed here, under the same row lock verify() takes.
         with transaction.atomic():
             order = Order.objects.select_for_update().get(pk=order.pk)
-            if not order.status:
-                order.status = True
-                order.save(update_fields=['status', 'updated'])
+            if order.is_pending:
+                order.mark_paid()
         messages.success(request, 'Nothing to pay: your order is confirmed.', 'success')
         return redirect('orders:detail', order.id)
 
@@ -121,7 +123,7 @@ def verify(request):
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=payment_attempt.order_id)
 
-        if order.status:
+        if order.is_paid:
             # A replayed or double-clicked callback. Not an error.
             messages.info(request, 'This order has already been paid.', 'info')
             return redirect('orders:detail', order.id)
@@ -132,8 +134,7 @@ def verify(request):
             messages.error(request, 'The order total changed after payment started. Please try again.', 'danger')
             return redirect('orders:detail', order.id)
 
-        order.status = True
-        order.save(update_fields=['status', 'updated'])
+        order.mark_paid()
 
         payment_attempt.status = Payment.Status.PAID
         payment_attempt.reference = result.reference
@@ -148,8 +149,9 @@ def verify(request):
 def coupon_apply(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
 
-    if order.status:
-        messages.error(request, 'This order has already been paid.', 'danger')
+    if not order.is_pending:
+        messages.error(request, 'This order has already been paid.' if order.is_paid
+                       else 'This order was cancelled.', 'danger')
         return redirect('orders:detail', order.id)
 
     form = CouponForm(request.POST)

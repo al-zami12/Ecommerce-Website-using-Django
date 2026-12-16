@@ -114,7 +114,7 @@ class TestStart:
         assert response.url == reverse('orders:detail', args=[order.id])
         assert Payment.objects.get().status == Payment.Status.FAILED
         order.refresh_from_db()
-        assert order.status is False
+        assert not order.is_paid
 
 
 class TestReturn:
@@ -145,7 +145,7 @@ class TestVerify:
 
         order.refresh_from_db()
         payment.refresh_from_db()
-        assert order.status is True
+        assert order.is_paid
         assert payment.status == Payment.Status.PAID
         assert payment.reference == 'BANK123'
 
@@ -166,7 +166,7 @@ class TestVerify:
         client.get(reverse('orders:verify'), {'tran_id': Payment.objects.get().token})
 
         order.refresh_from_db()
-        assert order.status is False
+        assert not order.is_paid
         assert fake_api.gets == []
 
     @pytest.mark.parametrize('override', [
@@ -183,7 +183,7 @@ class TestVerify:
         client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
 
         order.refresh_from_db()
-        assert order.status is False
+        assert not order.is_paid
 
     def test_unreachable_gateway_leaves_the_order_unpaid(self, client, user, order, fake_api):
         start_payment(client, user, order)
@@ -193,7 +193,7 @@ class TestVerify:
 
         order.refresh_from_db()
         assert response.status_code == 302
-        assert order.status is False
+        assert not order.is_paid
 
     def test_another_user_cannot_claim_the_payment(self, client, user, other_user, order, fake_api):
         start_payment(client, user, order)
@@ -204,7 +204,7 @@ class TestVerify:
 
         order.refresh_from_db()
         assert response.status_code == 404
-        assert order.status is False
+        assert not order.is_paid
 
     def test_replayed_return_is_harmless(self, client, user, order, fake_api):
         start_payment(client, user, order)
@@ -214,7 +214,7 @@ class TestVerify:
         client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
 
         order.refresh_from_db()
-        assert order.status is True
+        assert order.is_paid
         assert Payment.objects.get().status == Payment.Status.PAID
 
     def test_amount_is_compared_exactly(self, client, user, order, fake_api):
@@ -226,4 +226,4 @@ class TestVerify:
         client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
 
         order.refresh_from_db()
-        assert order.status is True
+        assert order.is_paid

@@ -1,1 +1,6 @@
-{% if order.status %}<span class="badge bg-success">Paid</span>{% else %}<span class="badge bg-warning text-dark">Awaiting payment</span>{% endif %}
+{# One badge per order status; the colours follow the order's progress. #}
+{% if order.status == 'pending' %}<span class="badge bg-warning text-dark">{{ order.get_status_display }}</span>
+{% elif order.status == 'paid' %}<span class="badge bg-success">{{ order.get_status_display }}</span>
+{% elif order.status == 'shipped' %}<span class="badge bg-info text-dark">{{ order.get_status_display }}</span>
+{% elif order.status == 'delivered' %}<span class="badge bg-primary">{{ order.get_status_display }}</span>
+{% else %}<span class="badge bg-secondary">{{ order.get_status_display }}</span>{% endif %}

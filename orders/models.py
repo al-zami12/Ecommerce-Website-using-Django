@@ -29,10 +29,21 @@ class Coupon(models.Model):
 
 
 class Order(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Awaiting payment'
+        PAID = 'paid', 'Paid'
+        SHIPPED = 'shipped', 'Shipped'
+        DELIVERED = 'delivered', 'Delivered'
+        CANCELLED = 'cancelled', 'Cancelled'
+
+    # Every status from PAID on means the money has been received.
+    PAID_STATUSES = (Status.PAID, Status.SHIPPED, Status.DELIVERED)
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='orders')
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
-    status = models.BooleanField(default=False, help_text='True once the order has been paid.')
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
     coupon = models.ForeignKey(Coupon, on_delete=models.SET_NULL, related_name='orders', null=True, blank=True)
     discount = models.IntegerField(blank=True, null=True, default=None)
 
@@ -41,6 +52,20 @@ class Order(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.id}"
+
+    @property
+    def is_paid(self):
+        return self.status in self.PAID_STATUSES
+
+    @property
+    def is_pending(self):
+        return self.status == self.Status.PENDING
+
+    def mark_paid(self):
+        """Record payment. Callers hold a select_for_update lock on this row."""
+        self.status = self.Status.PAID
+        self.paid_at = timezone.now()
+        self.save(update_fields=['status', 'paid_at', 'updated'])
 
     @property
     def get_subtotal(self):

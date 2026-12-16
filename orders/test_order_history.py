@@ -11,7 +11,7 @@ from orders.models import Order, OrderItem
 
 @pytest.fixture
 def paid_order(db, user, make_product):
-    order = Order.objects.create(user=user, status=True)
+    order = Order.objects.create(user=user, status=Order.Status.PAID)
     for slug, price in (('keep-me', '5.00'), ('sold-out', '20.00')):
         product = make_product(slug, price)
         OrderItem.objects.create(order=order, product=product, price=product.price, quantity=1)
@@ -54,3 +54,34 @@ class TestOrderHistory:
 
         product.refresh_from_db()
         assert product.status is False
+
+
+@pytest.mark.django_db
+class TestOrderStatus:
+    def test_new_orders_await_payment(self, user):
+        order = Order.objects.create(user=user)
+
+        assert order.status == Order.Status.PENDING
+        assert order.is_pending and not order.is_paid
+
+    def test_mark_paid_records_the_time(self, user):
+        order = Order.objects.create(user=user)
+
+        order.mark_paid()
+
+        order.refresh_from_db()
+        assert order.is_paid and order.paid_at is not None
+
+    def test_shipped_and_delivered_orders_count_as_paid(self, user):
+        for status in (Order.Status.SHIPPED, Order.Status.DELIVERED):
+            assert Order(user=user, status=status).is_paid
+
+    def test_a_cancelled_order_cannot_be_paid(self, client, user, product):
+        order = Order.objects.create(user=user, status=Order.Status.CANCELLED)
+        OrderItem.objects.create(order=order, product=product, price=product.price, quantity=1)
+        client.force_login(user)
+
+        client.post(reverse('orders:payment', args=[order.id]))
+
+        assert not order.payments.exists()
+        assert Order.objects.get(pk=order.pk).status == Order.Status.CANCELLED
