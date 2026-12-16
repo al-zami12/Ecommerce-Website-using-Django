@@ -15,7 +15,11 @@ def home(request, slug=None):
     category = None
     if slug:
         category = get_object_or_404(Category, slug=slug)
-        products = products.filter(category=category)
+        # Products hang off sub-categories, so a top-level category shows its
+        # children's products too. A subquery avoids duplicate rows for a
+        # product filed under several of them.
+        category_ids = [category.id, *category.sub_categories.values_list('id', flat=True)]
+        products = products.filter(id__in=Product.objects.filter(category__in=category_ids).values('id'))
     return render(request, 'shop/home.html', {
         'products': products,
         'categories': categories,

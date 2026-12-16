@@ -25,6 +25,8 @@
                             {{ category.name }}
                         </button>
                         <ul class="dropdown-menu shadow-sm">
+                            <li><a class="dropdown-item fw-semibold" href="{{ category.get_absolute_url }}">All {{ category.name|lower }}</a></li>
+                            <li><hr class="dropdown-divider"></li>
                             {% for sub in category.sub_categories.all %}
                                 <li><a class="dropdown-item" href="{{ sub.get_absolute_url }}">{{ sub.name }}</a></li>
                             {% endfor %}
@@ -38,7 +40,10 @@
 
 <!-- Products Grid -->
 <div class="container">
-    <h2 class="mb-4">Featured Products</h2>
+    <div class="d-flex align-items-baseline gap-3 mb-4">
+        <h2 class="mb-0">{% if current_category %}{{ current_category.name }}{% else %}All products{% endif %}</h2>
+        {% if current_category %}<a href="{% url 'shop:home' %}" class="small">Show all products</a>{% endif %}
+    </div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         {% for product in products %}
             <div class="col">
@@ -74,6 +79,8 @@
                     </div>
                 </div>
             </div>
+        {% empty %}
+            <p class="text-muted">No products here yet.</p>
         {% endfor %}
     </div>
 </div>
