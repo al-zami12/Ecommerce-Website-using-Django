@@ -1,15 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}
-    404
-{% endblock %}
-
+{% block title %}Page not found | Online Shop{% endblock %}
 
 {% block content %}
-    <div class="d-flex justify-content-center align-items-center" id="main">
-        <h1 class="mr-3 pr-3 align-top border-right inline-block align-content-center"> 404 | </h1>
-        <div class="inline-block align-middle">
-            <h2 class="font-weight-normal lead" id="desc"> The page you requested was not found </h2>
-        </div>
-    </div>
+<div class="container py-5 text-center">
+    <p class="display-1 fw-bold text-secondary mb-0">404</p>
+    <h1 class="h3 mb-3">We couldn't find that page</h1>
+    <p class="text-muted mb-4">The link may be old, or the product may no longer be on sale.</p>
+    <a href="{% url 'shop:home' %}" class="btn btn-primary">Back to the shop</a>
+</div>
 {% endblock %}

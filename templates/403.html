@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block title %}Not allowed | Online Shop{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <p class="display-1 fw-bold text-secondary mb-0">403</p>
+    <h1 class="h3 mb-3">You can't open this page</h1>
+    <p class="text-muted mb-4">If you think you should, try logging in with another account.</p>
+    <a href="{% url 'shop:home' %}" class="btn btn-primary">Back to the shop</a>
+</div>
+{% endblock %}

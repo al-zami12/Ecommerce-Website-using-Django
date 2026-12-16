@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+{# Deliberately standalone: a server error may come from the database or a template, #}
+{# so this page uses no base layout, no context and no {% url %} lookups. #}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Something went wrong | Online Shop</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f8f9fa; color: #212529; margin: 0;
+               display: flex; min-height: 100vh; align-items: center; justify-content: center; text-align: center; }
+        .code { font-size: 5rem; font-weight: 700; color: #6c757d; margin: 0; }
+        a { display: inline-block; margin-top: 1rem; padding: .5rem 1rem; background: #0d6efd; color: #fff;
+            border-radius: .375rem; text-decoration: none; }
+    </style>
+</head>
+<body>
+<main>
+    <p class="code">500</p>
+    <h1>Something went wrong on our side</h1>
+    <p>It's not you. Please try again in a few minutes.</p>
+    <a href="/">Back to the shop</a>
+</main>
+</body>
+</html>
