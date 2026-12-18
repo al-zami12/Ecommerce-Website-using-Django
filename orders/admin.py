@@ -1,5 +1,9 @@
-from django.contrib import admin, messages
+from functools import partial
 
+from django.contrib import admin, messages
+from django.db import transaction
+
+from orders.emails import send_order_shipped
 from orders.models import Coupon, Order, OrderItem, Payment
 
 
@@ -34,7 +38,11 @@ class OrderAdmin(admin.ModelAdmin):
     def _advance(self, request, queryset, from_status, to_status):
         # Only orders in the right state move on: a pending (unpaid) order can
         # never be marked shipped by a stray tick in the list.
-        moved = queryset.filter(status=from_status).update(status=to_status)
+        ids = list(queryset.filter(status=from_status).values_list('pk', flat=True))
+        moved = Order.objects.filter(pk__in=ids, status=from_status).update(status=to_status)
+        if to_status == Order.Status.SHIPPED:
+            for order in Order.objects.filter(pk__in=ids).select_related('user'):
+                transaction.on_commit(partial(send_order_shipped, order))
         skipped = queryset.count() - moved
         label = Order.Status(to_status).label.lower()
         self.message_user(request, f'{moved} order(s) marked {label}.')

@@ -35,3 +35,13 @@ class TestOrderAdminActions:
 
         assert Order.objects.get(pk=unpaid.pk).is_pending
         assert '1 order(s) skipped' in response.content.decode()
+
+    def test_shipping_emails_the_customer(self, staff, user, django_capture_on_commit_callbacks):
+        from django.core import mail
+        order = Order.objects.create(user=user, status=Order.Status.PAID)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            run(staff, 'mark_shipped', order)
+
+        assert [m.subject for m in mail.outbox] == [f'Your Online Shop order #{order.id} has shipped']
+        assert mail.outbox[0].to == [user.email]
