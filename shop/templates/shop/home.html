@@ -41,8 +41,8 @@
 <!-- Products Grid -->
 <div class="container">
     <div class="d-flex align-items-baseline gap-3 mb-4">
-        <h2 class="mb-0">{% if current_category %}{{ current_category.name }}{% else %}All products{% endif %}</h2>
-        {% if current_category %}<a href="{% url 'shop:home' %}" class="small">Show all products</a>{% endif %}
+        <h2 class="mb-0">{% if query %}Results for &ldquo;{{ query }}&rdquo;{% elif current_category %}{{ current_category.name }}{% else %}All products{% endif %}</h2>
+        {% if current_category or query %}<a href="{% url 'shop:home' %}" class="small">Show all products</a>{% endif %}
     </div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         {% for product in products %}
@@ -82,7 +82,7 @@
                 </div>
             </div>
         {% empty %}
-            <p class="text-muted">No products here yet.</p>
+            <p class="text-muted">{% if query %}Nothing matches &ldquo;{{ query }}&rdquo;. Try another word.{% else %}No products here yet.{% endif %}</p>
         {% endfor %}
     </div>
 </div>

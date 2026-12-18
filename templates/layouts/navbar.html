@@ -8,6 +8,11 @@
     </button>
 
     <div class="collapse navbar-collapse" id="navbarNav">
+      <form action="{% url 'shop:home' %}" method="get" class="d-flex my-2 my-lg-0 ms-lg-4" role="search">
+        <input type="search" name="q" value="{{ query|default:'' }}" class="form-control form-control-sm me-2"
+               placeholder="Search products" aria-label="Search products" maxlength="100">
+        <button type="submit" class="btn btn-outline-light btn-sm"><i class="fas fa-search"></i><span class="visually-hidden">Search</span></button>
+      </form>
       <ul class="navbar-nav ms-auto">
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'shop:home' %}">

@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -20,10 +21,14 @@ def home(request, slug=None):
         # product filed under several of them.
         category_ids = [category.id, *category.sub_categories.values_list('id', flat=True)]
         products = products.filter(id__in=Product.objects.filter(category__in=category_ids).values('id'))
+    query = request.GET.get('q', '').strip()[:100]
+    if query:
+        products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
     return render(request, 'shop/home.html', {
         'products': products,
         'categories': categories,
         'current_category': category,
+        'query': query,
     })
 
 
