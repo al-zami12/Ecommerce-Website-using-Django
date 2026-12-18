@@ -1,5 +1,3 @@
-import logging
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -16,10 +14,8 @@ from cart.utils.cart import Cart
 from orders.forms import CheckoutForm, CouponForm
 from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.models import Coupon, Order, OrderItem, Payment
-from orders.services import OutOfStock, release_stock, reserve_stock
+from orders.services import Outcome, OutOfStock, confirm_free_order, confirm_payment, release_stock, reserve_stock
 from shop.models import Product
-
-logger = logging.getLogger(__name__)
 
 
 def _checkout_initial(request):
@@ -141,10 +137,7 @@ def payment(request, order_id):
     if order.get_total_price <= 0:
         # A gateway cannot charge zero (a 100% coupon, say), so a free order is
         # confirmed here, under the same row lock verify() takes.
-        with transaction.atomic():
-            order = Order.objects.select_for_update().get(pk=order.pk)
-            if order.is_pending:
-                order.mark_paid()
+        confirm_free_order(order)
         messages.success(request, 'Nothing to pay: your order is confirmed.', 'success')
         return redirect('orders:detail', order.id)
 
@@ -182,37 +175,14 @@ def verify(request):
     if payment_attempt.order.user_id != request.user.id:
         raise Http404
 
-    with transaction.atomic():
-        order = Order.objects.select_for_update().get(pk=payment_attempt.order_id)
-
-        if order.is_paid:
-            # A replayed or double-clicked callback. Not an error.
-            messages.info(request, 'This order has already been paid.', 'info')
-            return redirect('orders:detail', order.id)
-
-        if payment_attempt.amount != order.get_total_price:
-            payment_attempt.status = Payment.Status.FAILED
-            payment_attempt.save(update_fields=['status', 'updated'])
-            messages.error(request, 'The order total changed after payment started. Please try again.', 'danger')
-            return redirect('orders:detail', order.id)
-
-        if order.status == Order.Status.CANCELLED:
-            # Cancelled (by expire_orders, say) while the customer was paying.
-            # The money is real, so the order is paid regardless; take its stock
-            # back if there is any, and leave a trail for staff if there is not.
-            try:
-                with transaction.atomic():
-                    reserve_stock(order)
-            except OutOfStock as shortage:
-                logger.warning('Order %s was paid after cancellation but %s is out of stock.',
-                               order.id, shortage.product.name)
-        order.mark_paid()
-
-        payment_attempt.status = Payment.Status.PAID
-        payment_attempt.reference = result.reference
-        payment_attempt.save(update_fields=['status', 'reference', 'updated'])
-
-    messages.success(request, f'Payment successful. Reference: {result.reference}', 'success')
+    order, outcome = confirm_payment(payment_attempt, result.reference)
+    if outcome == Outcome.ALREADY_PAID:
+        # A replayed or double-clicked callback. Not an error.
+        messages.info(request, 'This order has already been paid.', 'info')
+    elif outcome == Outcome.AMOUNT_MISMATCH:
+        messages.error(request, 'The order total changed after payment started. Please try again.', 'danger')
+    else:
+        messages.success(request, f'Payment successful. Reference: {result.reference}', 'success')
     return redirect('orders:detail', order.id)
 
 
