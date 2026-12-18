@@ -250,3 +250,50 @@ class TestDeliveryAddress:
         _, fields = fake_api.posts[0]
         assert fields['cus_add1'] == 'N/A'
         assert fields['shipping_method'] == 'NO'
+
+
+@pytest.mark.django_db
+class TestIpn:
+    def ipn(self, val_id='VAL-1'):
+        # A fresh client: the IPN comes from SSLCOMMERZ's server, with no session.
+        return Client(enforce_csrf_checks=True).post(reverse('orders:sslcommerz_ipn'), {'val_id': val_id})
+
+    def started(self, client, user, order):
+        start_payment(client, user, order)
+        return Payment.objects.get(order=order)
+
+    def test_session_asks_for_the_ipn(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+
+        _, fields = fake_api.posts[0]
+        assert fields['ipn_url'].endswith(reverse('orders:sslcommerz_ipn'))
+
+    def test_a_validated_ipn_marks_the_order_paid(self, client, user, order, fake_api):
+        fake_api.validation = valid_answer(self.started(client, user, order))
+
+        response = self.ipn()
+
+        assert response.content == b'OK'
+        assert Order.objects.get(pk=order.pk).is_paid
+        assert fake_api.gets[0][1]['val_id'] == 'VAL-1'
+
+    def test_an_ipn_the_api_rejects_changes_nothing(self, client, user, order, fake_api):
+        self.started(client, user, order)
+        fake_api.validation = {'status': 'INVALID_TRANSACTION'}
+
+        assert self.ipn().content == b'IGNORED'
+        assert not Order.objects.get(pk=order.pk).is_paid
+
+    def test_ipn_then_browser_return_is_harmless(self, client, user, order, fake_api):
+        fake_api.validation = valid_answer(self.started(client, user, order))
+        self.ipn()
+
+        response = client.get(reverse('orders:verify'), {'val_id': 'VAL-1'})
+
+        assert response.status_code == 302
+        assert Payment.objects.get(order=order).status == Payment.Status.PAID
+
+    def test_unavailable_with_the_fake_gateway(self, settings):
+        settings.PAYMENT_GATEWAY = 'orders.gateways.FakeGateway'
+
+        assert self.ipn().status_code == 404

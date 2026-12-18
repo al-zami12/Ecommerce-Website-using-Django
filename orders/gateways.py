@@ -130,6 +130,9 @@ class SslcommerzGateway:
             'success_url': return_url,
             'fail_url': return_url,
             'cancel_url': return_url,
+            # Server-to-server notice, so a payment counts even if the customer
+            # closes the tab before being sent back.
+            'ipn_url': urljoin(callback_url, reverse('orders:sslcommerz_ipn')),
             'cus_name': user.full_name,
             'cus_email': user.email,
             'cus_phone': user.phone_number,
@@ -155,7 +158,15 @@ class SslcommerzGateway:
         return data['GatewayPageURL']
 
     def verify(self, request: HttpRequest) -> PaymentResult:
-        val_id = request.GET.get('val_id', '')
+        return self.validate(request.GET.get('val_id', ''))
+
+    def validate(self, val_id: str) -> PaymentResult:
+        """Ask SSLCOMMERZ's validation API about `val_id`; trust nothing else.
+
+        Shared by the customer's return (verify) and the IPN, which both carry
+        a val_id but nothing either of them says is believed until the API
+        confirms it and it matches the stored Payment.
+        """
         # SSLCOMMERZ only issues a val_id for a completed payment, so a missing
         # one means the customer cancelled or the payment failed.
         if not val_id:

@@ -1,7 +1,9 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +18,8 @@ from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.models import Coupon, Order, OrderItem, Payment
 from orders.services import Outcome, OutOfStock, confirm_free_order, confirm_payment, release_stock, reserve_stock
 from shop.models import Product
+
+logger = logging.getLogger(__name__)
 
 
 def _checkout_initial(request):
@@ -162,6 +166,28 @@ def sslcommerz_return(request):
     data = request.POST if request.method == 'POST' else request.GET
     params = {key: data[key] for key in ('val_id', 'tran_id') if data.get(key)}
     return redirect(f'{reverse("orders:verify")}?{urlencode(params)}')
+
+
+@csrf_exempt
+@require_POST
+def sslcommerz_ipn(request):
+    """SSLCOMMERZ's server-to-server payment notification (IPN).
+
+    Arrives without a customer session, so there is no ownership check here:
+    the val_id is re-validated with SSLCOMMERZ's API and must match a stored
+    Payment, which is what makes it safe. Whichever of this and the browser's
+    return arrives first marks the order paid; the other changes nothing.
+    """
+    gateway = get_gateway()
+    if not hasattr(gateway, 'validate'):
+        raise Http404
+    result = gateway.validate(request.POST.get('val_id', ''))
+    if not result.success:
+        logger.warning('IPN not accepted for tran_id %s: %s', request.POST.get('tran_id', ''), result.message)
+        return HttpResponse('IGNORED')
+    order, outcome = confirm_payment(result.payment, result.reference)
+    logger.info('IPN for order %s: %s.', order.id, outcome.value)
+    return HttpResponse('OK')
 
 
 @login_required

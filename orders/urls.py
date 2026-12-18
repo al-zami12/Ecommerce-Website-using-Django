@@ -12,6 +12,7 @@ urlpatterns = [
     path('payment/<int:order_id>/', views.payment, name='payment'),
     path('verify/', views.verify, name='verify'),
     path('sslcommerz/return/', views.sslcommerz_return, name='sslcommerz_return'),
+    path('sslcommerz/ipn/', views.sslcommerz_ipn, name='sslcommerz_ipn'),
     path('apply-coupon/<int:order_id>/', views.coupon_apply, name='coupon_apply'),
     path('cancel/<int:order_id>/', views.order_cancel, name='cancel'),
     path('gateway/<str:token>/', views.fake_gateway, name='fake_gateway'),
