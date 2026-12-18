@@ -17,6 +17,7 @@ from enum import Enum
 from django.db import transaction
 from django.db.models import F
 
+from orders.emails import send_order_paid
 from orders.models import Order, Payment
 from shop.models import Product
 
@@ -92,6 +93,7 @@ def confirm_payment(payment, reference):
         payment.status = Payment.Status.PAID
         payment.reference = reference
         payment.save(update_fields=['status', 'reference', 'updated'])
+        transaction.on_commit(lambda: send_order_paid(order))
 
     logger.info('Order %s paid: payment %s, reference %s.', order.id, payment.token, reference)
     return order, Outcome.PAID
@@ -104,4 +106,5 @@ def confirm_free_order(order):
         if order.is_pending:
             order.mark_paid()
             logger.info('Order %s confirmed with nothing to pay.', order.id)
+            transaction.on_commit(lambda: send_order_paid(order))
     return order

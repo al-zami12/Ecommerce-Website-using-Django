@@ -1,0 +1,8 @@
+Hello {{ order.user.full_name }},
+
+Good news: order #{{ order.id }} is on its way.
+{% if order.shipping_lines %}
+It is going to:
+{% for line in order.shipping_lines %}  {{ line }}
+{% endfor %}{% endif %}
+Online Shop

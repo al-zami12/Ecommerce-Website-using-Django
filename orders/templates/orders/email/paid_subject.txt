@@ -1,0 +1,1 @@
+Your Online Shop order #{{ order.id }} is confirmed

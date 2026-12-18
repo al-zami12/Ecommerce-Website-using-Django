@@ -1,0 +1,14 @@
+{% load shop_extras %}Hello {{ order.user.full_name }},
+
+Thank you for your order. We have received your payment for order #{{ order.id }}.
+
+{% for item in order.items.all %}  {{ item.quantity }} x {{ item.product_name }}   {{ item.get_cost|money }}
+{% endfor %}{% if order.discount %}  Coupon ({{ order.discount }}% off)   -{{ order.get_discount|money }}
+{% endif %}  Total paid   {{ order.get_total_price|money }}
+{% if order.shipping_lines %}
+It will be delivered to:
+{% for line in order.shipping_lines %}  {{ line }}
+{% endfor %}{% endif %}
+We'll email you again when it ships.
+
+Online Shop
