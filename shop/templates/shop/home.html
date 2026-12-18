@@ -43,6 +43,14 @@
     <div class="d-flex align-items-baseline gap-3 mb-4">
         <h2 class="mb-0">{% if query %}Results for &ldquo;{{ query }}&rdquo;{% elif current_category %}{{ current_category.name }}{% else %}All products{% endif %}</h2>
         {% if current_category or query %}<a href="{% url 'shop:home' %}" class="small">Show all products</a>{% endif %}
+        <form method="get" class="ms-auto d-flex align-items-center gap-2">
+            {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+            <label for="sort" class="small text-muted text-nowrap">Sort by</label>
+            <select name="sort" id="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for key, label in sorts %}<option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Sort</button></noscript>
+        </form>
     </div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         {% for product in products %}
@@ -85,5 +93,23 @@
             <p class="text-muted">{% if query %}Nothing matches &ldquo;{{ query }}&rdquo;. Try another word.{% else %}No products here yet.{% endif %}</p>
         {% endfor %}
     </div>
+
+    {% if page.has_other_pages %}
+    <nav aria-label="Product pages" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page.has_previous %}
+            <li class="page-item"><a class="page-link" href="?{{ keep }}&amp;page={{ page.previous_page_number }}">Previous</a></li>
+            {% endif %}
+            {% for number in page.paginator.page_range %}
+            <li class="page-item {% if number == page.number %}active{% endif %}">
+                <a class="page-link" href="?{{ keep }}&amp;page={{ number }}" {% if number == page.number %}aria-current="page"{% endif %}>{{ number }}</a>
+            </li>
+            {% endfor %}
+            {% if page.has_next %}
+            <li class="page-item"><a class="page-link" href="?{{ keep }}&amp;page={{ page.next_page_number }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
 </div>
 {% endblock %}

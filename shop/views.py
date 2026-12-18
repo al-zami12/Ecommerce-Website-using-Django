@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.db.models import Q
+from django.core.paginator import Paginator
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -8,6 +9,18 @@ from accounts.models import WishlistItem
 from cart.forms import Add2CartForm
 from shop.forms import ReviewForm
 from shop.models import Category, Product, Review
+
+
+PAGE_SIZE = 12
+
+# ?sort= value -> (label, ordering). Anything else falls back to the first.
+SORTS = {
+    'name': ('Name', ('name',)),
+    'price': ('Price: low to high', ('price', 'name')),
+    '-price': ('Price: high to low', ('-price', 'name')),
+    'newest': ('Newest', ('-created', 'name')),
+    'rating': ('Best rated', (F('avg_rating').desc(nulls_last=True), 'name')),
+}
 
 
 def home(request, slug=None):
@@ -24,11 +37,21 @@ def home(request, slug=None):
     query = request.GET.get('q', '').strip()[:100]
     if query:
         products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    sort = request.GET.get('sort') if request.GET.get('sort') in SORTS else 'name'
+    products = products.order_by(*SORTS[sort][1])
+    page = Paginator(products, PAGE_SIZE).get_page(request.GET.get('page'))
+
+    # Query string for links that keep the search and sort while changing page.
+    keep = urlencode({k: v for k, v in (('q', query), ('sort', sort)) if v})
     return render(request, 'shop/home.html', {
-        'products': products,
+        'products': page.object_list,
+        'page': page,
         'categories': categories,
         'current_category': category,
         'query': query,
+        'sort': sort,
+        'sorts': [(key, label) for key, (label, _) in SORTS.items()],
+        'keep': keep,
     })
 
 
