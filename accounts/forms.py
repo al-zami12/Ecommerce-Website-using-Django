@@ -1,7 +1,9 @@
 from datetime import date
 
 from django import forms
-from django.contrib.auth.forms import PasswordChangeForm, ReadOnlyPasswordHashField
+from django.contrib.auth.forms import (
+    PasswordChangeForm, PasswordResetForm, ReadOnlyPasswordHashField, SetPasswordForm,
+)
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
@@ -117,6 +119,18 @@ class ProfileForm(forms.ModelForm):
 
 
 class StyledPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        add_bootstrap_classes(self)
+
+
+class StyledPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        add_bootstrap_classes(self)
+
+
+class StyledSetPasswordForm(SetPasswordForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         add_bootstrap_classes(self)

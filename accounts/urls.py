@@ -1,6 +1,8 @@
-from django.urls import path
+from django.contrib.auth import views as auth_views
+from django.urls import path, reverse_lazy
 
 from accounts import account_views, views
+from accounts.forms import StyledPasswordResetForm, StyledSetPasswordForm
 
 app_name = "accounts"
 
@@ -8,6 +10,26 @@ urlpatterns = [
     path('login/', views.user_login, name='login'),
     path('logout/', views.user_logout, name='logout'),
     path('register/', views.register, name='register'),
+
+    # Forgotten password: Django's own views, with this shop's templates.
+    path('password-reset/', auth_views.PasswordResetView.as_view(
+        template_name='accounts/reset/request.html',
+        email_template_name='accounts/reset/email.txt',
+        subject_template_name='accounts/reset/subject.txt',
+        form_class=StyledPasswordResetForm,
+        success_url=reverse_lazy('accounts:password_reset_done'),
+    ), name='password_reset'),
+    path('password-reset/sent/', auth_views.PasswordResetDoneView.as_view(
+        template_name='accounts/reset/sent.html',
+    ), name='password_reset_done'),
+    path('password-reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
+        template_name='accounts/reset/confirm.html',
+        form_class=StyledSetPasswordForm,
+        success_url=reverse_lazy('accounts:password_reset_complete'),
+    ), name='password_reset_confirm'),
+    path('password-reset/done/', auth_views.PasswordResetCompleteView.as_view(
+        template_name='accounts/reset/complete.html',
+    ), name='password_reset_complete'),
 
     # The customer's own account section.
     path('', account_views.overview, name='overview'),

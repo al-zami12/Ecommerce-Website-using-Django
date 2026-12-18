@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{# Shared frame for the four "forgot password" pages: one centred card. #}
+
+{% block title %}Reset your password | Online Shop{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    {% block card %}{% endblock %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
