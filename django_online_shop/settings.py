@@ -21,6 +21,7 @@ env = environ.Env(
     CURRENCY_CODE=(str, 'BDT'),
     CURRENCY_SYMBOL=(str, '৳'),
     PAYMENT_GATEWAY=(str, 'orders.gateways.FakeGateway'),
+    DEFAULT_FROM_EMAIL=(str, 'Online Shop <noreply@localhost>'),
     SSLCOMMERZ_STORE_ID=(str, ''),
     SSLCOMMERZ_STORE_PASSWORD=(str, ''),
     SSLCOMMERZ_SANDBOX=(bool, True),
@@ -127,6 +128,16 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Email
+# EMAIL_URL picks the backend and server in one value. The default prints every
+# email to the runserver console, so password resets work with no mail server.
+#   smtp+tls://user:password@smtp.example.com:587
+
+EMAIL_CONFIG = env.email_url('EMAIL_URL', default='consolemail://')
+vars().update(EMAIL_CONFIG)
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # Currency
 # One currency for the whole shop: CURRENCY_SYMBOL is what templates show (through
