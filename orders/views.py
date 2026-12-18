@@ -14,6 +14,8 @@ from cart.utils.cart import Cart
 from orders.forms import CheckoutForm, CouponForm
 from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.models import Coupon, Order, OrderItem, Payment
+from orders.services import OutOfStock, release_stock, reserve_stock
+from shop.models import Product
 
 
 def _checkout_initial(request):
@@ -69,20 +71,29 @@ def order_create(request):
         return _render_checkout(request, form, lines, cart)
     address = {name: form.cleaned_data[name] for name in Order.SHIPPING_FIELDS}
 
-    with transaction.atomic():
-        order = Order.objects.create(user=request.user, **address)
-        OrderItem.objects.bulk_create([
-            OrderItem(
-                order=order,
-                product=item['product'],
-                product_name=item['product'].name,
-                price=item['product'].price,
-                quantity=item['quantity'],
-            )
-            for item in lines
-        ])
-        if form.cleaned_data['save_address']:
-            _save_address(request.user, address)
+    try:
+        with transaction.atomic():
+            order = Order.objects.create(user=request.user, **address)
+            OrderItem.objects.bulk_create([
+                OrderItem(
+                    order=order,
+                    product=item['product'],
+                    product_name=item['product'].name,
+                    price=item['product'].price,
+                    quantity=item['quantity'],
+                )
+                for item in lines
+            ])
+            reserve_stock(order)
+            if form.cleaned_data['save_address']:
+                _save_address(request.user, address)
+    except OutOfStock as shortage:
+        # The atomic block rolled the whole order back; the cart is untouched.
+        product = Product.objects.get(pk=shortage.product.pk)
+        left = f'only {product.stock} left' if product.stock else 'it has just sold out'
+        messages.error(request, f'Sorry, not enough {product.name} in stock: {left}. '
+                                'Please adjust your cart.', 'danger')
+        return redirect('cart:detail')
 
     # Only after the order is safely committed, so a rollback cannot lose the cart.
     cart.clear()
@@ -202,6 +213,7 @@ def order_cancel(request, order_id):
             return redirect('orders:detail', order.id)
         order.status = Order.Status.CANCELLED
         order.save(update_fields=['status', 'updated'])
+        release_stock(order)
     messages.success(request, f'Order #{order.id} was cancelled.', 'success')
     return redirect('orders:detail', order.id)
 

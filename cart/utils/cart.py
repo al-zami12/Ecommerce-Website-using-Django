@@ -59,6 +59,9 @@ class Cart:
 
         self.save()
 
+    def quantity_of(self, product):
+        return self.cart.get(str(product.id), {}).get('quantity', 0)
+
     def remove(self, product):
         product_id = str(product.id)
         if product_id in self.cart:

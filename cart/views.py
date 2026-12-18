@@ -15,6 +15,23 @@ def detail(request):
     return render(request, template_name='cart/detail.html', context={'cart': cart, 'lines': lines})
 
 
+def _set_quantity(request, cart, product, wanted):
+    """Put `wanted` units in the cart, or as many as are in stock. False if there are none.
+
+    This is a courtesy check: stock can still run out before checkout, which is
+    why placing the order reserves the units again under a database guard.
+    """
+    if not product.in_stock:
+        messages.error(request, f'Sorry, {product.name} is out of stock.', 'danger')
+        return False
+    quantity = min(wanted, product.stock)
+    if quantity < wanted:
+        messages.warning(request, f'Only {product.stock} {product.name} left, so your cart holds {quantity}.',
+                         'warning')
+    cart.add(product=product, quantity=quantity, override=True)
+    return True
+
+
 @require_POST
 def cart_add(request, product_id):
     cart = Cart(request)
@@ -22,7 +39,9 @@ def cart_add(request, product_id):
     form = Add2CartForm(request.POST)
 
     if form.is_valid():
-        cart.add(product=product, quantity=form.cleaned_data['quantity'])
+        wanted = cart.quantity_of(product) + form.cleaned_data['quantity']
+        if not _set_quantity(request, cart, product, wanted):
+            return redirect(product.get_absolute_url())
         messages.success(request, f'{product.name} added to your cart.', 'success')
     else:
         messages.error(request, 'Please choose a quantity between 1 and 9.', 'danger')
@@ -38,8 +57,8 @@ def cart_update(request, product_id):
     product = get_object_or_404(Product.objects.available(), id=product_id)
     form = Add2CartForm(request.POST)
     if form.is_valid():
-        cart.add(product=product, quantity=form.cleaned_data['quantity'], override=True)
-        messages.success(request, f'{product.name}: quantity updated.', 'success')
+        if _set_quantity(request, cart, product, form.cleaned_data['quantity']):
+            messages.success(request, f'{product.name}: quantity updated.', 'success')
     else:
         messages.error(request, 'Please choose a quantity between 1 and 9.', 'danger')
     return redirect('cart:detail')
