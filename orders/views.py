@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -16,6 +18,8 @@ from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.models import Coupon, Order, OrderItem, Payment
 from orders.services import OutOfStock, release_stock, reserve_stock
 from shop.models import Product
+
+logger = logging.getLogger(__name__)
 
 
 def _checkout_initial(request):
@@ -192,6 +196,16 @@ def verify(request):
             messages.error(request, 'The order total changed after payment started. Please try again.', 'danger')
             return redirect('orders:detail', order.id)
 
+        if order.status == Order.Status.CANCELLED:
+            # Cancelled (by expire_orders, say) while the customer was paying.
+            # The money is real, so the order is paid regardless; take its stock
+            # back if there is any, and leave a trail for staff if there is not.
+            try:
+                with transaction.atomic():
+                    reserve_stock(order)
+            except OutOfStock as shortage:
+                logger.warning('Order %s was paid after cancellation but %s is out of stock.',
+                               order.id, shortage.product.name)
         order.mark_paid()
 
         payment_attempt.status = Payment.Status.PAID
