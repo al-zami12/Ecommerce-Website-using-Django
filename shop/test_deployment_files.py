@@ -55,3 +55,9 @@ def test_ci_runs_lint_migrations_deploy_checks_and_tests():
     for expected in ('ruff check .', 'makemigrations --check', 'check --deploy', 'pytest'):
         assert any(expected in command for command in commands), expected
     assert workflow['jobs']['test']['strategy']['matrix']['database'] == ['sqlite', 'postgres']
+
+
+def test_dependabot_watches_packages_and_actions():
+    config = yaml.safe_load((ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8'))
+
+    assert {u['package-ecosystem'] for u in config['updates']} == {'pip', 'github-actions'}
