@@ -20,6 +20,13 @@ def clear_cache():
 
 
 @pytest.fixture(autouse=True)
+def plain_static_storage(settings):
+    """Tests run with DEBUG off but never run collectstatic, so skip the hashed-name manifest."""
+    settings.STORAGES = {**settings.STORAGES, 'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}}
+
+
+@pytest.fixture(autouse=True)
 def media_root(settings, tmp_path):
     """Uploads, thumbnails and demo images written by tests go to a temp folder."""
     settings.MEDIA_ROOT = tmp_path / 'media'
