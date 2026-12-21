@@ -204,12 +204,27 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Security settings that only make sense once DEBUG is off. Kept here so a
 # production deployment gets them by flipping a single environment variable.
 
-if not DEBUG:
+# SECURE_SSL (default: on whenever DEBUG is off) turns on the HTTPS-only
+# settings. Turn it off only to try a DEBUG-off build over plain http on your
+# own machine, as docker-compose.yml does.
+SECURE_SSL = env.bool('SECURE_SSL', default=not DEBUG)
+
+# Hosts that end HTTPS at a proxy (Render, Railway, nginx...) forward plain
+# http and say so in X-Forwarded-Proto; trust that header only behind one.
+if env.bool('BEHIND_HTTPS_PROXY', default=False):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Full origins allowed to POST forms, e.g. https://shop.example.com
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
+
+if SECURE_SSL:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+
+if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'

@@ -1,0 +1,40 @@
+"""The Docker files hang together: what compose sets, settings reads."""
+
+from pathlib import Path
+
+import yaml
+from django.conf import settings
+
+ROOT = Path(settings.BASE_DIR)
+
+
+def compose():
+    return yaml.safe_load((ROOT / 'docker-compose.yml').read_text(encoding='utf-8'))
+
+
+def test_compose_runs_the_web_app_against_postgres():
+    services = compose()['services']
+
+    assert services['web']['environment']['DATABASE_URL'].startswith('postgres://')
+    assert services['web']['depends_on']['db']['condition'] == 'service_healthy'
+
+
+def test_every_variable_compose_sets_is_read_by_settings():
+    source = (ROOT / 'django_online_shop' / 'settings.py').read_text(encoding='utf-8')
+
+    for name in compose()['services']['web']['environment']:
+        assert name in source, name
+
+
+def test_the_image_serves_with_gunicorn_after_migrating():
+    dockerfile = (ROOT / 'Dockerfile').read_text(encoding='utf-8')
+
+    assert 'collectstatic --noinput' in dockerfile
+    assert 'migrate --noinput && gunicorn django_online_shop.wsgi:application' in dockerfile
+
+
+def test_secrets_and_local_data_stay_out_of_the_image():
+    ignored = (ROOT / '.dockerignore').read_text(encoding='utf-8').split()
+
+    for entry in ('.env', '.venv', '*.sqlite3', 'media/'):
+        assert entry in ignored
