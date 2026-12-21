@@ -4,5 +4,7 @@ sorl-thumbnail==13.0.0
 django-environ==0.14.0
 whitenoise==6.12.0
 
-# Uncomment when running against PostgreSQL (set DATABASE_URL accordingly).
-# psycopg[binary]==3.2.3
+# Production: the WSGI server (Linux/macOS; on Windows use runserver locally)
+# and the PostgreSQL driver, used when DATABASE_URL starts with postgres://.
+gunicorn==27.0.1
+psycopg[binary]==3.3.10
