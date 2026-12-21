@@ -118,7 +118,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Dates on pages, in emails and on the sales dashboard are shown in this zone;
+# the database still stores UTC.
+TIME_ZONE = env('TIME_ZONE', default='Asia/Dhaka')
 
 USE_I18N = True
 
