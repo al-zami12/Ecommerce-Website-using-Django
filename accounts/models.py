@@ -56,9 +56,6 @@ class DefaultPerUser(models.Model):
     class Meta:
         abstract = True
 
-    def _siblings(self):
-        return type(self).objects.filter(user_id=self.user_id).exclude(pk=self.pk)
-
     def save(self, *args, **kwargs):
         with transaction.atomic():
             if not self._siblings().exists():
@@ -79,6 +76,9 @@ class DefaultPerUser(models.Model):
                     successor.is_default = True
                     successor.save(update_fields=['is_default'])
             return result
+
+    def _siblings(self):
+        return type(self).objects.filter(user_id=self.user_id).exclude(pk=self.pk)
 
     def make_default(self):
         self.is_default = True

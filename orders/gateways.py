@@ -16,7 +16,7 @@ Select an implementation with the PAYMENT_GATEWAY setting.
 import json
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Optional, Protocol
+from typing import Protocol
 from urllib.error import URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
@@ -46,7 +46,7 @@ class GatewayError(Exception):
 @dataclass(frozen=True)
 class PaymentResult:
     success: bool
-    payment: Optional[Payment] = None
+    payment: Payment | None = None
     reference: str = ''
     message: str = ''
 

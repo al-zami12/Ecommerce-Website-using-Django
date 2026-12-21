@@ -10,7 +10,6 @@ from cart.forms import Add2CartForm
 from shop.forms import ReviewForm
 from shop.models import Category, Product, Review
 
-
 PAGE_SIZE = 12
 
 # ?sort= value -> (label, ordering). Anything else falls back to the first.

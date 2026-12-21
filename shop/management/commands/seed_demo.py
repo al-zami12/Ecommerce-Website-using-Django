@@ -70,7 +70,7 @@ class Command(BaseCommand):
         return subcategories
 
     def _create_products(self, subcategories):
-        for (name, category_slug, price, description), stock in zip(PRODUCTS, DEMO_STOCK):
+        for (name, category_slug, price, description), stock in zip(PRODUCTS, DEMO_STOCK, strict=True):
             slug = self._slug(name)
             product, _ = Product.objects.update_or_create(
                 slug=slug,

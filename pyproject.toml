@@ -1,0 +1,13 @@
+# Tool settings only; the project is installed with requirements.txt, not as a package.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, Django-specific checks, pyupgrade.
+select = ["E", "W", "F", "I", "B", "DJ", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["accounts", "cart", "orders", "shop", "django_online_shop"]

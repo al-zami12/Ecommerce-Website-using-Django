@@ -12,7 +12,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.forms import (
-    AddressForm, PaymentMethodForm, ProfileForm, StyledPasswordChangeForm, add_bootstrap_classes,
+    AddressForm,
+    PaymentMethodForm,
+    ProfileForm,
+    StyledPasswordChangeForm,
+    add_bootstrap_classes,
 )
 from accounts.models import Address, PaymentMethod, WishlistItem
 from accounts.views import safe_redirect_target

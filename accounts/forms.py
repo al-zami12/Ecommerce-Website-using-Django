@@ -2,7 +2,10 @@ from datetime import date
 
 from django import forms
 from django.contrib.auth.forms import (
-    PasswordChangeForm, PasswordResetForm, ReadOnlyPasswordHashField, SetPasswordForm,
+    PasswordChangeForm,
+    PasswordResetForm,
+    ReadOnlyPasswordHashField,
+    SetPasswordForm,
 )
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
