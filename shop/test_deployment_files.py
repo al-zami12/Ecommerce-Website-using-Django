@@ -46,3 +46,12 @@ def test_pre_commit_pins_the_same_ruff_as_requirements():
     dev_requirements = (ROOT / 'requirements-dev.txt').read_text(encoding='utf-8')
 
     assert f"ruff=={ruff_repo['rev'].lstrip('v')}" in dev_requirements
+
+
+def test_ci_runs_lint_migrations_deploy_checks_and_tests():
+    workflow = yaml.safe_load((ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8'))
+    commands = [step.get('run', '') for step in workflow['jobs']['test']['steps']]
+
+    for expected in ('ruff check .', 'makemigrations --check', 'check --deploy', 'pytest'):
+        assert any(expected in command for command in commands), expected
+    assert workflow['jobs']['test']['strategy']['matrix']['database'] == ['sqlite', 'postgres']
