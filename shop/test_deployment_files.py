@@ -38,3 +38,11 @@ def test_secrets_and_local_data_stay_out_of_the_image():
 
     for entry in ('.env', '.venv', '*.sqlite3', 'media/'):
         assert entry in ignored
+
+
+def test_pre_commit_pins_the_same_ruff_as_requirements():
+    hooks = yaml.safe_load((ROOT / '.pre-commit-config.yaml').read_text(encoding='utf-8'))
+    ruff_repo = next(r for r in hooks['repos'] if r['repo'].endswith('ruff-pre-commit'))
+    dev_requirements = (ROOT / 'requirements-dev.txt').read_text(encoding='utf-8')
+
+    assert f"ruff=={ruff_repo['rev'].lstrip('v')}" in dev_requirements
