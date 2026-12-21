@@ -3,6 +3,7 @@ Pillow==12.3.0
 sorl-thumbnail==13.0.0
 django-environ==0.14.0
 whitenoise==6.12.0
+reportlab==5.1.3
 
 # Production: the WSGI server (Linux/macOS; on Windows use runserver locally)
 # and the PostgreSQL driver, used when DATABASE_URL starts with postgres://.

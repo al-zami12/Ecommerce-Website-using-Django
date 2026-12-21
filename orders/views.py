@@ -15,6 +15,7 @@ from accounts.models import Address
 from cart.utils.cart import Cart
 from orders.forms import CheckoutForm, CouponForm
 from orders.gateways import FakeGateway, GatewayError, get_gateway
+from orders.invoices import render_invoice
 from orders.models import Coupon, Order, OrderItem, Payment
 from orders.services import Outcome, OutOfStock, confirm_free_order, confirm_payment, release_stock, reserve_stock
 from shop.models import Product
@@ -121,6 +122,20 @@ def detail(request, order_id):
         user=request.user,
     )
     return render(request, 'orders/order.html', {'order': order, 'form': CouponForm()})
+
+
+@login_required
+def invoice(request, order_id):
+    """The paid order as a PDF. Its owner, or staff, may download it."""
+    orders = Order.objects.select_related('user').prefetch_related('items')
+    if not request.user.is_staff:
+        orders = orders.filter(user=request.user)
+    order = get_object_or_404(orders, id=order_id)
+    if not order.is_paid:
+        raise Http404('Unpaid orders have no invoice yet.')
+    response = HttpResponse(render_invoice(order), content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="invoice-{order.id}.pdf"'
+    return response
 
 
 @login_required

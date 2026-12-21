@@ -15,6 +15,11 @@
             <div class="d-flex gap-3 align-items-center">
                 {% include 'accounts/account/_order_status.html' %}
                 <span class="fw-bold">{{ order.get_total_price|money }}</span>
+                {% if order.is_paid %}
+                <a href="{% url 'orders:invoice' order.id %}" class="btn btn-sm btn-outline-secondary" title="Invoice (PDF)">
+                    <i class="fas fa-file-pdf"></i><span class="visually-hidden">Invoice for order {{ order.id }}</span>
+                </a>
+                {% endif %}
                 <a href="{% url 'orders:detail' order.id %}" class="btn btn-sm btn-outline-primary">
                     {% if order.is_pending %}View and pay{% else %}View{% endif %}
                 </a>
