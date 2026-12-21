@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 
 from accounts.models import WishlistItem
 from cart.forms import Add2CartForm
+from orders.models import Order, OrderItem
 from shop.forms import ReviewForm
 from shop.models import Category, Product, Review
 
@@ -81,7 +82,11 @@ def product_detail(request, slug):
     return render(request, 'shop/product_detail.html', {
         'product': product,
         'form': Add2CartForm(product=product),
-        'reviews': product.reviews.select_related('user'),
+        'reviews': product.reviews.select_related('user').annotate(verified_buyer=Exists(
+            # A paid (or shipped, or delivered) order of this product by the reviewer.
+            OrderItem.objects.filter(product=OuterRef('product'), order__user=OuterRef('user'),
+                                     order__status__in=Order.PAID_STATUSES),
+        )),
         'review_form': review_form,
         'in_wishlist': request.user.is_authenticated and WishlistItem.objects.filter(
             user=request.user, product=product).exists(),

@@ -180,6 +180,9 @@
                     <div class="border rounded p-3 mb-3">
                         {# Never {{ review.user }}: User.__str__ is the email address, and this page is public. #}
                         <strong>{{ review.user.full_name|default:"A customer" }}</strong>
+                        {% if review.verified_buyer %}
+                        <span class="badge text-bg-success ms-1" title="Bought this product from us"><i class="fas fa-check me-1"></i>Verified buyer</span>
+                        {% endif %}
                         <span class="text-warning">{{ review.rating }}/5 ★</span>
                         <p class="mb-1 mt-2">{{ review.comment }}</p>
                         <small class="text-muted">{{ review.created_at|date:"F d, Y H:i" }}</small>
