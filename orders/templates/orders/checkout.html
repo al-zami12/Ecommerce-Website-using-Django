@@ -62,7 +62,7 @@
                     <ul class="list-group list-group-flush mb-3">
                         {% for item in lines %}
                         <li class="list-group-item d-flex justify-content-between px-0">
-                            <span>{{ item.product.name }} &times; {{ item.quantity }}</span>
+                            <span>{{ item.product.name }}{% if item.options_label %} ({{ item.options_label }}){% endif %} &times; {{ item.quantity }}</span>
                             <span>{{ item.total_price|money }}</span>
                         </li>
                         {% endfor %}

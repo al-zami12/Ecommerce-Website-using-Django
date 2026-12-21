@@ -83,6 +83,7 @@ def order_create(request):
                     order=order,
                     product=item['product'],
                     product_name=item['product'].name,
+                    options=item['options_label'],
                     price=item['product'].price,
                     quantity=item['quantity'],
                 )

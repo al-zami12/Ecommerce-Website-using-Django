@@ -68,6 +68,19 @@ class Product(models.Model):
     def low_stock(self):
         return 0 < self.stock <= self.LOW_STOCK
 
+    def option_choices(self):
+        """(kind, label) pairs for the kinds of option this product offers, in a fixed order."""
+        kinds = {option.kind for option in self.options.all()}
+        return [(kind, label) for kind, label in ProductOption.Kind.choices if kind in kinds]
+
+    def option_values(self, kind):
+        return [option.value for option in self.options.all() if option.kind == kind]
+
+    def offers(self, options):
+        """True if `options` picks exactly one current value for each kind this product has."""
+        kinds = {kind for kind, _ in self.option_choices()}
+        return set(options) == kinds and all(value in self.option_values(kind) for kind, value in options.items())
+
     def average_rating(self):
         # `avg_rating` comes from with_average_rating(). Fall back to a direct
         # aggregate for instances loaded without it, and cache the result so a
@@ -75,6 +88,31 @@ class Product(models.Model):
         if not hasattr(self, 'avg_rating'):
             self.avg_rating = self.reviews.aggregate(avg=Avg('rating'))['avg']
         return round(self.avg_rating or 0, 1)
+
+
+class ProductOption(models.Model):
+    """A size or colour a customer chooses when adding the product to the cart.
+
+    Stock is still counted per product, not per option.
+    """
+
+    class Kind(models.TextChoices):
+        SIZE = 'size', 'Size'
+        COLOUR = 'colour', 'Colour'
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='options')
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    value = models.CharField(max_length=50, help_text='For example M, XL, Red or Navy blue.')
+    position = models.PositiveSmallIntegerField(default=0, help_text='Lower numbers come first.')
+
+    class Meta:
+        ordering = ('kind', 'position', 'id')
+        constraints = [
+            models.UniqueConstraint(fields=('product', 'kind', 'value'), name='unique_product_option'),
+        ]
+
+    def __str__(self):
+        return f'{self.get_kind_display()}: {self.value}'
 
 
 class ProductImage(models.Model):

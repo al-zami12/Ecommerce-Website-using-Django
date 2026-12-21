@@ -5,6 +5,28 @@ from shop.models import Product
 CART_SESSION_ID = 'cart'
 
 
+def line_key(product, options=None):
+    """The session key for one cart line.
+
+    A product without options keeps its bare id as the key ("12"), so carts
+    saved before options existed still read correctly. With options, each
+    choice is part of the key ("12|colour=Red|size=M"), so the same shirt in
+    two sizes is two lines.
+    """
+    parts = [str(product.id if hasattr(product, 'id') else product)]
+    parts += [f'{kind}={value}' for kind, value in sorted((options or {}).items())]
+    return '|'.join(parts)
+
+
+def options_label(options):
+    """"Colour: Red, Size: M" for display and for the order line."""
+    return ', '.join(f'{kind.capitalize()}: {value}' for kind, value in sorted((options or {}).items()))
+
+
+def _product_id(key):
+    return key.split('|', 1)[0]
+
+
 class Cart:
     """A shopping cart backed by the session, so anonymous users can shop.
 
@@ -21,21 +43,29 @@ class Cart:
         self.cart = self.session.setdefault(CART_SESSION_ID, {})
 
     def __iter__(self):
-        product_ids = list(self.cart.keys())
-        products = {str(product.id): product for product in Product.objects.available().filter(id__in=product_ids)}
+        product_ids = {_product_id(key) for key in self.cart}
+        products = {
+            str(product.id): product
+            for product in Product.objects.available().filter(id__in=product_ids).prefetch_related('options')
+        }
 
-        # A product deleted or hidden since it was added would otherwise be
-        # yielded, and checkout builds the order from this iterator. Drop it
-        # from the session instead.
-        stale = [product_id for product_id in product_ids if product_id not in products]
+        # A product deleted or hidden since it was added, or an option the shop
+        # has since removed, would otherwise be yielded, and checkout builds the
+        # order from this iterator. Drop such lines from the session instead.
+        stale = [key for key, entry in self.cart.items()
+                 if _product_id(key) not in products
+                 or not products[_product_id(key)].offers(entry.get('options', {}))]
         if stale:
-            for product_id in stale:
-                del self.cart[product_id]
+            for key in stale:
+                del self.cart[key]
             self.save()
 
-        for product_id, product in products.items():
-            item = dict(self.cart[product_id])
-            item['product'] = product
+        for key, entry in self.cart.items():
+            item = dict(entry)
+            item['key'] = key
+            item['product'] = products[_product_id(key)]
+            item['options'] = entry.get('options', {})
+            item['options_label'] = options_label(item['options'])
             item['price'] = Decimal(item['price'])
             item['total_price'] = item['price'] * item['quantity']
             yield item
@@ -47,9 +77,10 @@ class Cart:
         """
         return sum(item['quantity'] for item in self.cart.values())
 
-    def add(self, product, quantity=1, override=False):
-        product_id = str(product.id)
-        entry = self.cart.setdefault(product_id, {'quantity': 0, 'price': str(product.price)})
+    def add(self, product, quantity=1, override=False, options=None):
+        entry = self.cart.setdefault(line_key(product, options), {'quantity': 0, 'price': str(product.price)})
+        if options:
+            entry['options'] = dict(options)
 
         new_quantity = quantity if override else entry['quantity'] + quantity
         # Clamp to the same bound Add2CartForm enforces; without this, repeated
@@ -59,13 +90,22 @@ class Cart:
 
         self.save()
 
-    def quantity_of(self, product):
-        return self.cart.get(str(product.id), {}).get('quantity', 0)
+    def quantity_of(self, product, options=None):
+        return self.cart.get(line_key(product, options), {}).get('quantity', 0)
 
-    def remove(self, product):
-        product_id = str(product.id)
-        if product_id in self.cart:
-            del self.cart[product_id]
+    def units_of(self, product, excluding_key=None):
+        """Units of `product` across all its lines (stock is counted per product, not per option)."""
+        pid = str(product.id)
+        return sum(entry['quantity'] for key, entry in self.cart.items()
+                   if _product_id(key) == pid and key != excluding_key)
+
+    def options_of(self, key):
+        return self.cart.get(key, {}).get('options', {})
+
+    def remove(self, product, key=None):
+        key = key or line_key(product)
+        if key in self.cart and _product_id(key) == str(product.id):
+            del self.cart[key]
             self.save()
 
     def save(self):

@@ -42,6 +42,7 @@
                                             {% endif %}
                                             <div>
                                                 <h6 class="mb-0">{{ item.product.name }}</h6>
+                                                {% if item.options_label %}<small class="d-block">{{ item.options_label }}</small>{% endif %}
                                                 <small class="text-muted">SKU: {{ item.product.id }}</small>
                                             </div>
                                         </div>
@@ -51,6 +52,7 @@
                                         <form action="{% url 'cart:cart_update' item.product.id %}" method="post"
                                               class="input-group input-group-sm" style="width: 140px;">
                                             {% csrf_token %}
+                                            <input type="hidden" name="line" value="{{ item.key }}">
                                             <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="9"
                                                    class="form-control" aria-label="Quantity of {{ item.product.name }}">
                                             <button type="submit" class="btn btn-outline-secondary">Update</button>
@@ -60,6 +62,7 @@
                                     <td>
                                         <form action="{% url 'cart:cart_remove' item.product.id %}" method="post">
                                             {% csrf_token %}
+                                            <input type="hidden" name="line" value="{{ item.key }}">
                                             <button type="submit" class="btn btn-outline-danger btn-sm"
                                                     aria-label="Remove {{ item.product.name }}">
                                                 <i class="fas fa-trash-alt"></i>

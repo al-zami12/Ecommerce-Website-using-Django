@@ -55,7 +55,9 @@ def home(request, slug=None):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product.objects.with_average_rating().prefetch_related('category', 'images'), slug=slug)
+    product = get_object_or_404(
+        Product.objects.with_average_rating().prefetch_related('category', 'images', 'options'), slug=slug,
+    )
     review_form = ReviewForm()
 
     if request.method == 'POST':
@@ -78,7 +80,7 @@ def product_detail(request, slug):
 
     return render(request, 'shop/product_detail.html', {
         'product': product,
-        'form': Add2CartForm(),
+        'form': Add2CartForm(product=product),
         'reviews': product.reviews.select_related('user'),
         'review_form': review_form,
         'in_wishlist': request.user.is_authenticated and WishlistItem.objects.filter(

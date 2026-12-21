@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from shop.models import Category, Product, ProductImage, Review
+from shop.models import Category, Product, ProductImage, ProductOption, Review
 
 
 @admin.register(Category)
@@ -14,6 +14,12 @@ class ReviewInline(admin.TabularInline):  # ✅ Inline for Product page
     extra = 0
     readonly_fields = ('user', 'rating', 'comment', 'created_at')
     can_delete = True
+
+
+class ProductOptionInline(admin.TabularInline):
+    model = ProductOption
+    extra = 1
+    fields = ('kind', 'value', 'position')
 
 
 class ProductImageInline(admin.TabularInline):
@@ -30,7 +36,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_editable = ('price', 'stock', 'status')
     search_fields = ('name', 'slug')
     raw_id_fields = ('category',)
-    inlines = [ProductImageInline, ReviewInline]  # ✅ Add reviews inline
+    inlines = [ProductOptionInline, ProductImageInline, ReviewInline]  # ✅ Add reviews inline
 
     actions = ('change_status', 'hide_products')
 

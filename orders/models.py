@@ -119,6 +119,7 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name='order_items')
     product_name = models.CharField(max_length=200, help_text='The product name when it was ordered.')
+    options = models.CharField(max_length=200, blank=True, help_text='Size, colour and so on, as chosen.')
     price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveSmallIntegerField(default=1)
 
@@ -129,6 +130,11 @@ class OrderItem(models.Model):
         if not self.product_name:
             self.product_name = self.product.name
         super().save(*args, **kwargs)
+
+    @property
+    def description(self):
+        """"T-shirt (Size: M)" - the name plus the options, for order pages and emails."""
+        return f'{self.product_name} ({self.options})' if self.options else self.product_name
 
     def get_cost(self):
         return self.price * self.quantity
