@@ -55,7 +55,7 @@ def home(request, slug=None):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product.objects.with_average_rating().prefetch_related('category'), slug=slug)
+    product = get_object_or_404(Product.objects.with_average_rating().prefetch_related('category', 'images'), slug=slug)
     review_form = ReviewForm()
 
     if request.method == 'POST':

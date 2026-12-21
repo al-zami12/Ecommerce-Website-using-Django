@@ -77,6 +77,21 @@ class Product(models.Model):
         return round(self.avg_rating or 0, 1)
 
 
+class ProductImage(models.Model):
+    """Extra photos for a product's gallery. `Product.image` stays the main one."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
+    image = models.ImageField(upload_to='products/gallery/%Y/%m/')
+    alt_text = models.CharField(max_length=200, blank=True, help_text='Describes the photo for screen readers.')
+    position = models.PositiveSmallIntegerField(default=0, help_text='Lower numbers come first.')
+
+    class Meta:
+        ordering = ('position', 'id')
+
+    def __str__(self):
+        return f'{self.product.name} photo {self.position}'
+
+
 class Review(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reviews')
