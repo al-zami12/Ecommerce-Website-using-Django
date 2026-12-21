@@ -23,6 +23,7 @@ env = environ.Env(
     PAYMENT_GATEWAY=(str, 'orders.gateways.FakeGateway'),
     DEFAULT_FROM_EMAIL=(str, 'Online Shop <noreply@localhost>'),
     LOG_LEVEL=(str, 'INFO'),
+    SERVE_MEDIA=(bool, False),
     SSLCOMMERZ_STORE_ID=(str, ''),
     SSLCOMMERZ_STORE_PASSWORD=(str, ''),
     SSLCOMMERZ_SANDBOX=(bool, True),
@@ -141,7 +142,9 @@ STORAGES = {
 }
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = env.path('MEDIA_ROOT', default=BASE_DIR / 'media')
+# See django_online_shop/urls.py: lets Django serve uploads with DEBUG off.
+SERVE_MEDIA = env('SERVE_MEDIA')
 
 # Email
 # EMAIL_URL picks the backend and server in one value. The default prints every
