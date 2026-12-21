@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect, render
@@ -5,7 +7,10 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from accounts import throttle
 from accounts.forms import UserLoginForm, UserRegistrationForm
+
+logger = logging.getLogger(__name__)
 
 
 def safe_redirect_target(request, default='shop:home'):
@@ -32,8 +37,16 @@ def user_login(request):
         form = UserLoginForm(request.POST)
         if form.is_valid():
             data = form.cleaned_data
+            if throttle.is_locked(request, data['email']):
+                logger.warning('Login locked for %s from %s.', data['email'], request.META.get('REMOTE_ADDR'))
+                messages.error(request, 'Too many failed attempts. Please wait 15 minutes, or reset your password.',
+                               'danger')
+                return render(request, 'accounts/login.html', {'form': form, 'next': request.GET.get('next', '')})
             user = authenticate(request, email=data['email'], password=data['password'])
-            if user is not None:
+            if user is None:
+                throttle.record_failure(request, data['email'])
+            else:
+                throttle.reset(request, data['email'])
                 login(request, user)
                 messages.success(request, f'Welcome back, {user.full_name}.', 'success')
                 return redirect(safe_redirect_target(request))

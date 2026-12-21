@@ -11,6 +11,15 @@ PASSWORD = 'sturdy-test-passphrase-42'
 
 
 @pytest.fixture(autouse=True)
+def clear_cache():
+    """Login-failure counts live in the cache; never let one test's count leak into the next."""
+    from django.core.cache import cache
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def media_root(settings, tmp_path):
     """Uploads, thumbnails and demo images written by tests go to a temp folder."""
     settings.MEDIA_ROOT = tmp_path / 'media'
