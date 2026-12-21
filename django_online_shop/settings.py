@@ -22,6 +22,7 @@ env = environ.Env(
     CURRENCY_SYMBOL=(str, '৳'),
     PAYMENT_GATEWAY=(str, 'orders.gateways.FakeGateway'),
     DEFAULT_FROM_EMAIL=(str, 'Online Shop <noreply@localhost>'),
+    LOG_LEVEL=(str, 'INFO'),
     SSLCOMMERZ_STORE_ID=(str, ''),
     SSLCOMMERZ_STORE_PASSWORD=(str, ''),
     SSLCOMMERZ_SANDBOX=(bool, True),
@@ -156,6 +157,28 @@ PAYMENT_GATEWAY = env('PAYMENT_GATEWAY')
 SSLCOMMERZ_STORE_ID = env('SSLCOMMERZ_STORE_ID')
 SSLCOMMERZ_STORE_PASSWORD = env('SSLCOMMERZ_STORE_PASSWORD')
 SSLCOMMERZ_SANDBOX = env('SSLCOMMERZ_SANDBOX')
+
+# Logging
+# Everything goes to the console (stderr), which is what runserver, gunicorn,
+# Docker and most hosts collect. Payment events are logged by orders.services
+# and orders.views at INFO, problems at WARNING.
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+    },
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+    'loggers': {
+        'orders': {'handlers': ['console'], 'level': env('LOG_LEVEL'), 'propagate': False},
+        'accounts': {'handlers': ['console'], 'level': env('LOG_LEVEL'), 'propagate': False},
+        'django': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
