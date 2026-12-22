@@ -1,8 +1,9 @@
 # django-online-shop
 
-A small but complete online shop built with Django: catalogue, categories,
-reviews, a session cart, coupons, and a checkout that hands off to a pluggable
-payment gateway.
+A small but complete online shop built with Django: catalogue, search,
+reviews, a session cart, coupons, stock control, order emails, and a checkout
+that hands off to a pluggable payment gateway (SSLCOMMERZ included). The pages
+are available in English and Bangla.
 
 ## Table of contents
 
@@ -11,6 +12,10 @@ payment gateway.
 * [Setup](#setup)
 * [Demo data](#demo-data)
 * [Customer accounts](#customer-accounts)
+* [Orders and stock](#orders-and-stock)
+* [Email](#email)
+* [Languages](#languages)
+* [Staff tools](#staff-tools)
 * [Running the tests](#running-the-tests)
 * [Configuration](#configuration)
 * [Payments](#payments)
@@ -20,24 +25,39 @@ payment gateway.
 
 ## Features
 
-* Product listing with category and sub-category filtering
-* Product detail pages with star ratings and one review per customer
+* Product listing with category and sub-category filtering, search, sorting
+  (name, price, newest, best rated) and 12 products a page
+* Product pages with a photo gallery, sizes and colours, stock levels, star
+  ratings, and reviews marked "Verified buyer" when the reviewer bought it
 * Session-based cart, so anonymous visitors can shop before signing up
-* Checkout that snapshots prices into an order
-* Percentage coupons with validity windows
-* Redirect-and-return payment flow behind a swappable gateway interface
-* Custom user model authenticating by email instead of username
+* Checkout that asks for a delivery address, snapshots prices, and reserves
+  stock so two customers can never buy the last unit
+* Order statuses (pending, paid, shipped, delivered, cancelled), cancelling
+  unpaid orders, and admin actions to mark orders shipped or delivered
+* Percentage coupons with validity windows; free orders complete without a
+  payment step
+* Redirect-and-return payment flow behind a swappable gateway interface, with
+  SSLCOMMERZ's server-to-server notifications (IPN)
+* Emails for password reset, payment receipts and shipping
+* PDF invoices for paid orders
+* A sales dashboard for staff
+* English and Bangla, switchable from the footer
+* Custom user model authenticating by email instead of username, with login
+  rate limiting
 * A "My Account" section per customer: order history, wishlist, saved
   addresses, saved payment methods, their own reviews, personal details and
   password
 * An admin panel at `/admin/` for products, orders, coupons and customers,
-  linked from the navbar for admins only
+  linked from the navbar for staff only
+* Prices shown in taka (৳), the currency the gateway charges in
+* A sitemap, robots.txt, page descriptions and link previews for sharing
 
 ## Technologies
 
 * Python 3.11+ (tested on 3.13)
 * Django 5.2 LTS
 * Pillow and sorl-thumbnail for product images
+* ReportLab for PDF invoices
 * django-environ for configuration
 * pytest-django for the test suite
 
@@ -64,7 +84,7 @@ python manage.py runserver
 ```
 
 The site is now at http://127.0.0.1:8000/. No `.env` file is needed for local
-development — every setting has a development default.
+development: every setting has a development default.
 
 ## Demo data
 
@@ -74,21 +94,22 @@ A fresh database has no products. To get a shop you can click through:
 python manage.py seed_demo
 ```
 
-That creates six products across four sub-categories, a coupon, and two
-accounts:
+That creates six products across four sub-categories, priced in taka, with
+generated product images and a mix of stock levels (one sold out, one nearly).
+It also creates a coupon and two accounts:
 
 | Account | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@example.com` | `demo-pass-4321` |
 | Customer | `customer@example.com` | `demo-pass-4321` |
 
-Log in as the admin and an **Admin** link appears in the navbar, leading to the
-admin panel at http://127.0.0.1:8000/admin/. Customers never see the link, and
-the admin login refuses their accounts.
+Log in as the admin and **Admin** and **Sales** links appear in the navbar.
+Customers never see them, and the admin login refuses their accounts.
 
 Coupon `WELCOME10` takes 10% off. The demo customer's account comes filled in:
 a home address, a Visa card and a bKash wallet, two wishlist items and a review.
-The command is idempotent, so running it again is harmless.
+The command is idempotent: running it again resets the demo products and is
+otherwise harmless.
 
 To create your own admin instead:
 
@@ -104,7 +125,7 @@ Logged-in customers get a **My Account** menu in the navbar, leading to
 | Page | What it holds |
 | --- | --- |
 | Overview | Counts, latest orders, default address and payment method |
-| My orders | Every order placed, paid or awaiting payment, with its items |
+| My orders | Every order with its items and status, and an invoice once paid |
 | Wishlist | Products saved with the heart button on a product page |
 | Addresses | Saved delivery addresses, one marked as default |
 | Payment methods | Saved cards and bKash / Nagad / Rocket wallets, one default |
@@ -120,6 +141,81 @@ keeps the shop out of PCI DSS scope.
 Every address, payment method, wishlist entry and review is looked up through
 the logged-in user, so another customer's id returns a 404. The design is in
 `docs/superpowers/specs/2026-12-04-account-section-design.md`.
+
+Forgotten passwords are reset by email from the "Forgot your password?" link on
+the login page. After five wrong passwords for one email from one address, or
+twenty from one address across any emails, logging in is locked for 15
+minutes.
+
+## Orders and stock
+
+Checkout asks for a delivery address (a saved one can be picked, and a new one
+saved) and creates an order in the **pending** state. Each order line keeps a
+copy of the product's name, price and chosen options, so editing or hiding a
+product later never changes an order. Products that have been ordered can't be
+deleted, only hidden by unticking their status.
+
+| Status | Set by |
+| --- | --- |
+| Pending | Placing the order |
+| Paid | The payment gateway confirming payment (or a 100% coupon) |
+| Shipped | Staff, with the admin action "Mark selected paid orders as shipped" |
+| Delivered | Staff, with the admin action "Mark selected shipped orders as delivered" |
+| Cancelled | The customer (pending orders only), or `expire_orders` |
+
+**Stock** is counted per product and shown on the product page. Placing an
+order reserves the units with a single conditional database update, so two
+customers racing for the last unit can't both get it. Cancelling an order puts
+its units back. Unpaid orders that are abandoned are cancelled by:
+
+```shell
+python manage.py expire_orders            # unpaid for more than 24 hours
+python manage.py expire_orders --hours 6
+```
+
+Run it on a schedule (cron, a systemd timer or your host's scheduler). An order
+whose payment was started in the last hour is left alone, in case the customer
+is still on the gateway's page.
+
+## Email
+
+Without configuration, emails are printed to the console, which is enough to
+see them during development. To send real mail, set `EMAIL_URL` in `.env`:
+
+```shell
+EMAIL_URL=smtp+tls://user:password@smtp.example.com:587
+DEFAULT_FROM_EMAIL=Online Shop <shop@example.com>
+```
+
+The shop sends:
+
+* a password reset link, when asked for
+* a receipt, when an order is paid (or a free order is confirmed)
+* a shipping notice, when staff mark an order shipped
+
+Order emails are sent only after the change is saved, and a mail server that is
+down is logged without undoing the payment or the shipment.
+
+## Languages
+
+Visitors choose English or বাংলা from the footer, and new visitors get their
+browser's language. The shop's own text is translated in
+`locale/bn/LC_MESSAGES/django.po`; Django's own Bangla covers dates and form
+errors. See `locale/README.md` to add or change a translation.
+
+## Staff tools
+
+Staff (users with `is_staff`) get two extra links in the navbar:
+
+* **Admin**, the Django admin, for products (with their photos, sizes, colours
+  and stock), orders, coupons and customers
+* **Sales**, a dashboard of the last 30 days: revenue, paid orders, the
+  average order, orders waiting to ship, revenue per day, the best sellers and
+  the products running low
+
+Any paid order has a PDF invoice at `/orders/<id>/invoice.pdf`, linked from
+the order page and the customer's order list. Only the customer who placed the
+order, or staff, can open it.
 
 ## Running the tests
 
@@ -139,12 +235,14 @@ Copy `.env.example` to `.env` to override any of them:
 | `DEBUG` | `True` | Turning this off also enables HSTS, SSL redirect and secure cookies. |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma separated. |
 | `DATABASE_URL` | local SQLite file | e.g. `postgres://user:pass@host:5432/db`. |
+| `CURRENCY_CODE` / `CURRENCY_SYMBOL` | `BDT` / `৳` | What the gateway charges in, and what pages show. |
+| `EMAIL_URL` | print to console | e.g. `smtp+tls://user:pass@smtp.example.com:587`. |
+| `DEFAULT_FROM_EMAIL` | `Online Shop <noreply@localhost>` | Sender of the shop's emails. |
+| `TIME_ZONE` | `Asia/Dhaka` | Zone for dates shown to people; the database stores UTC. |
+| `LOG_LEVEL` | `INFO` | How much the shop's own code logs. |
 | `PAYMENT_GATEWAY` | `orders.gateways.FakeGateway` | Dotted path to the gateway class. |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | empty | Only for `SslcommerzGateway`. |
 | `SSLCOMMERZ_SANDBOX` | `True` | `False` sends payments to the live gateway. |
-
-For PostgreSQL, uncomment the driver in `requirements.txt` and set
-`DATABASE_URL`.
 
 Before deploying, confirm the configuration with:
 
@@ -162,9 +260,11 @@ start(order, callback_url) -> str            # where to send the customer
 verify(request) -> PaymentResult             # did the provider confirm it?
 ```
 
-`verify` deliberately does not touch the order. The view applies the state
-change inside a transaction, which keeps a replayed callback idempotent and puts
-the ownership check in one place.
+`verify` deliberately does not touch the order. Marking an order paid happens
+in one place, `orders.services.confirm_payment`, which locks the order row,
+checks the amount, and treats an order that is already paid as nothing to do.
+That keeps a replayed callback harmless and lets the browser's return and the
+gateway's notification arrive in either order.
 
 The default `FakeGateway` stands in for a real provider: rather than leaving the
 site, the customer lands on a local page with Pay and Cancel buttons, and
@@ -191,8 +291,13 @@ The customer pays on SSLCOMMERZ's page and is posted back to
 `/orders/sslcommerz/return/`. That view only forwards the ids to `verify`, which
 asks SSLCOMMERZ's validation API about the payment and checks the transaction,
 amount and currency against the stored attempt before marking the order paid.
-The tests in `orders/test_sslcommerz.py` fake the API, so they need no
-credentials.
+
+SSLCOMMERZ also notifies `/orders/sslcommerz/ipn/` directly, server to server,
+so a payment still counts if the customer closes the tab before being sent
+back. The notification is believed only after the same validation API call.
+The address is sent with each payment, so there's nothing to set up in the
+SSLCOMMERZ panel, but it must be reachable from the internet. The tests in
+`orders/test_sslcommerz.py` fake the API, so they need no credentials.
 
 Two rules the gateway layer relies on, worth preserving in any implementation:
 
@@ -203,12 +308,15 @@ Two rules the gateway layer relies on, worth preserving in any implementation:
 ## Project layout
 
 ```
-accounts/   custom email-based user, login, and the My Account section
-            (addresses, payment methods, wishlist; account_views.py)
-shop/       categories, products, reviews, seed_demo command
+accounts/   custom email-based user, login and its rate limit, password reset,
+            and the My Account section (account_views.py)
+shop/       categories, products (photos, options, stock), reviews, search,
+            sitemap, the money filter and the seed_demo command
 cart/       session cart (cart/utils/cart.py) and its views
-orders/     orders, coupons, payments and gateway adapters
-templates/  base layout, navbar, error pages
+orders/     checkout, orders, coupons, payments (services.py, gateways.py),
+            emails, invoices, the sales dashboard and expire_orders
+locale/     translations (Bangla)
+templates/  base layout, navbar, error pages, robots.txt
 docs/       design documents
 ```
 
