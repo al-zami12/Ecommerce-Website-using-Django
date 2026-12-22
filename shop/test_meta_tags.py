@@ -16,7 +16,7 @@ class TestMetaTags:
     def test_home_has_a_description_and_preview(self, client):
         page = client.get(reverse('shop:home')).content.decode()
 
-        assert 'delivered across Bangladesh' in meta(page, 'name', 'description')
+        assert 'delivered anywhere in Bangladesh' in meta(page, 'name', 'description')
         assert meta(page, 'property', 'og:type') == 'website'
         assert meta(page, 'property', 'og:url') == 'http://testserver/'
 

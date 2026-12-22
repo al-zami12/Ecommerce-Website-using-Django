@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Online Shop{% endblock %}</title>
     {# What search results show under the title, and what chat apps and social sites show in link previews. #}
-    {% with description_default="Clothes, homeware and gifts, delivered across Bangladesh. Pay securely by card or mobile banking." %}
+    {% with description_default="Shop online and get it delivered anywhere in Bangladesh. Pay securely by card or mobile banking." %}
     <meta name="description" content="{% block meta_description %}{{ description_default }}{% endblock %}">
     <link rel="canonical" href="{{ request.build_absolute_uri }}">
     <meta property="og:site_name" content="Online Shop">
