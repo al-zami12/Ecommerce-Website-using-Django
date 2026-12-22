@@ -23,6 +23,11 @@ SORTS = {
 }
 
 
+def robots_txt(request):
+    sitemap_url = request.build_absolute_uri(reverse('sitemap'))
+    return render(request, 'robots.txt', {'sitemap_url': sitemap_url}, content_type='text/plain')
+
+
 def home(request, slug=None):
     products = Product.objects.available().with_average_rating()
     categories = Category.objects.filter(is_sub=False).prefetch_related('sub_categories')
