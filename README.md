@@ -1,5 +1,7 @@
 # django-online-shop
 
+[![CI](https://github.com/al-zami12/Ecommerce-Website-using-Django/actions/workflows/ci.yml/badge.svg)](https://github.com/al-zami12/Ecommerce-Website-using-Django/actions/workflows/ci.yml)
+
 A small but complete online shop built with Django: catalogue, search,
 reviews, a session cart, coupons, stock control, order emails, and a checkout
 that hands off to a pluggable payment gateway (SSLCOMMERZ included). The pages
@@ -18,6 +20,7 @@ are available in English and Bangla.
 * [Staff tools](#staff-tools)
 * [Running the tests](#running-the-tests)
 * [Configuration](#configuration)
+* [Deploying](#deploying)
 * [Payments](#payments)
 * [Project layout](#project-layout)
 * [Credits](#credits)
@@ -59,7 +62,8 @@ are available in English and Bangla.
 * Pillow and sorl-thumbnail for product images
 * ReportLab for PDF invoices
 * django-environ for configuration
-* pytest-django for the test suite
+* WhiteNoise, gunicorn and PostgreSQL (psycopg 3) in production
+* pytest-django, ruff and pre-commit for development
 
 ## Setup
 
@@ -224,6 +228,22 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+The same file installs the development tools. Before committing:
+
+```shell
+ruff check .                     # lint (settings in pyproject.toml)
+pre-commit install               # once per clone: run the checks on every commit
+```
+
+The pre-commit hooks run ruff, check YAML files, block files over 1 MB and
+leftover conflict markers, and confirm the migrations match the models.
+
+On GitHub, every push and pull request runs the same lint, the migrations
+check, Django's deployment checks, `collectstatic` and the full test suite,
+once on SQLite and once on PostgreSQL (`.github/workflows/ci.yml`). Dependabot
+opens a pull request when a pinned package or a GitHub Action has a new
+release.
+
 ## Configuration
 
 Settings are read from the environment, falling back to development defaults.
@@ -240,6 +260,11 @@ Copy `.env.example` to `.env` to override any of them:
 | `DEFAULT_FROM_EMAIL` | `Online Shop <noreply@localhost>` | Sender of the shop's emails. |
 | `TIME_ZONE` | `Asia/Dhaka` | Zone for dates shown to people; the database stores UTC. |
 | `LOG_LEVEL` | `INFO` | How much the shop's own code logs. |
+| `SERVE_MEDIA` | `False` | With `DEBUG` off, `True` makes Django serve product images. |
+| `MEDIA_ROOT` | `media/` in the project | Where uploaded images are stored. |
+| `SECURE_SSL` | on when `DEBUG` is off | HTTPS redirect, HSTS and secure cookies. |
+| `BEHIND_HTTPS_PROXY` | `False` | Trust `X-Forwarded-Proto` from a proxy that ends HTTPS. |
+| `CSRF_TRUSTED_ORIGINS` | empty | e.g. `https://shop.example.com`. |
 | `PAYMENT_GATEWAY` | `orders.gateways.FakeGateway` | Dotted path to the gateway class. |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | empty | Only for `SslcommerzGateway`. |
 | `SSLCOMMERZ_SANDBOX` | `True` | `False` sends payments to the live gateway. |
@@ -249,6 +274,44 @@ Before deploying, confirm the configuration with:
 ```shell
 python manage.py check --deploy
 ```
+
+## Deploying
+
+### With Docker
+
+`docker compose up --build` starts the shop under gunicorn with a PostgreSQL
+database, on http://localhost:8000/. The container migrates the database when
+it starts, and uploaded images live on a Docker volume. Then:
+
+```shell
+docker compose exec web python manage.py seed_demo         # optional demo shop
+docker compose exec web python manage.py createsuperuser
+```
+
+`docker-compose.yml` runs with `DEBUG` off but `SECURE_SSL=False`, so it works
+over plain http on your own machine. On a real server, set `SECRET_KEY`,
+`ALLOWED_HOSTS` and `POSTGRES_PASSWORD` in `.env`, and put it behind HTTPS.
+
+### On a server or a hosting platform
+
+1. Install `requirements.txt` (it includes gunicorn and the PostgreSQL driver).
+2. Set at least `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS` and
+   `DATABASE_URL`. If the host ends HTTPS for you (Render, Railway, nginx), also
+   set `BEHIND_HTTPS_PROXY=True` and `CSRF_TRUSTED_ORIGINS`.
+3. On each deploy:
+
+   ```shell
+   python manage.py migrate
+   python manage.py collectstatic --noinput
+   gunicorn django_online_shop.wsgi:application --bind 0.0.0.0:8000
+   ```
+
+4. Schedule `python manage.py expire_orders` to run every hour.
+
+WhiteNoise serves the static files (CSS and JavaScript). Product images are
+served by Django when `SERVE_MEDIA=True`, which suits a single small server;
+with more traffic, let nginx or cloud storage serve `MEDIA_ROOT`. Logs go to
+the console, where gunicorn, Docker and hosting platforms collect them.
 
 ## Payments
 
@@ -318,6 +381,8 @@ orders/     checkout, orders, coupons, payments (services.py, gateways.py),
 locale/     translations (Bangla)
 templates/  base layout, navbar, error pages, robots.txt
 docs/       design documents
+.github/    CI workflow and Dependabot settings
+Dockerfile, docker-compose.yml   container build and local production stack
 ```
 
 ## Credits
