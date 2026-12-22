@@ -1,6 +1,15 @@
 {% extends 'base.html' %}
 {% load shop_extras %}
 {% block title %}{{ product.name }} | Online Shop{% endblock %}
+{% block meta_description %}{{ product.description|striptags|truncatechars:155 }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_title %}{{ product.name }} - {{ product.price|money }}{% endblock %}
+{% block og_description %}{{ product.description|striptags|truncatechars:200 }}{% endblock %}
+{% block og_image %}{% if product.image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.image.url }}">
+    <meta property="og:image:alt" content="{{ product.name }}">{% endif %}
+{% endblock %}
+{% block twitter_card %}summary_large_image{% endblock %}
 
 {% block content %}
 <div class="container py-5">

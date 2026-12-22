@@ -3,6 +3,8 @@
 {% load thumbnail %}
 
 {% block title %}{% if current_category %}{{ current_category.name }} | {% endif %}Online Shop{% endblock %}
+{% block og_title %}{% if current_category %}{{ current_category.name }} | {% endif %}Online Shop{% endblock %}
+{% block meta_description %}{% if current_category %}Shop {{ current_category.name }} at Online Shop: delivered across Bangladesh, paid securely online.{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->

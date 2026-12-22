@@ -5,6 +5,18 @@
     {# Without this, phones lay the page out at desktop width and shrink it, so Bootstrap's mobile layouts never apply. #}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Online Shop{% endblock %}</title>
+    {# What search results show under the title, and what chat apps and social sites show in link previews. #}
+    {% with description_default="Clothes, homeware and gifts, delivered across Bangladesh. Pay securely by card or mobile banking." %}
+    <meta name="description" content="{% block meta_description %}{{ description_default }}{% endblock %}">
+    <link rel="canonical" href="{{ request.build_absolute_uri }}">
+    <meta property="og:site_name" content="Online Shop">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}Online Shop{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ description_default }}{% endblock %}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% block og_image %}{% endblock %}
+    <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
+    {% endwith %}
     {# integrity pins the exact files, so a tampered CDN copy is refused by the browser. #}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
