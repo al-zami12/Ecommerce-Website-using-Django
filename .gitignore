@@ -54,6 +54,8 @@ cover/
 # Translations
 *.mo
 *.pot
+# ...except the shop's own compiled translations, which the server reads.
+!locale/*/LC_MESSAGES/django.mo
 
 # Django stuff:
 *.log

@@ -1,0 +1,343 @@
+# Bangla (bn) translation of the Online Shop pages.
+# After editing, run: python manage.py compilemessages --ignore=.venv
+msgid ""
+msgstr ""
+"Project-Id-Version: Online Shop\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-13 07:51+0600\n"
+"PO-Revision-Date: 2026-12-13 08:00+0600\n"
+"Last-Translator: Online Shop maintainers\n"
+"Language-Team: Bangla\n"
+"Language: bn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Quantity"
+msgstr "পরিমাণ"
+
+msgid "quantity"
+msgstr "পরিমাণ"
+
+#, python-format
+msgid "Choose %(option)s"
+msgstr "%(option)s বেছে নিন"
+
+msgid "Shopping Cart"
+msgstr "শপিং কার্ট"
+
+msgid "Online Shop"
+msgstr "অনলাইন শপ"
+
+msgid "Product"
+msgstr "পণ্য"
+
+msgid "Price"
+msgstr "দাম"
+
+msgid "Total"
+msgstr "মোট"
+
+#, python-format
+msgid "SKU: %(id)s"
+msgstr "এসকেইউ: %(id)s"
+
+#, python-format
+msgid "Quantity of %(name)s"
+msgstr "%(name)s-এর পরিমাণ"
+
+msgid "Update"
+msgstr "আপডেট করুন"
+
+#, python-format
+msgid "Remove %(name)s"
+msgstr "%(name)s সরিয়ে দিন"
+
+msgid "Continue Shopping"
+msgstr "কেনাকাটা চালিয়ে যান"
+
+msgid "Total:"
+msgstr "মোট:"
+
+msgid "Proceed to Checkout"
+msgstr "চেকআউটে যান"
+
+msgid "Your cart is empty"
+msgstr "আপনার কার্ট খালি"
+
+msgid "Add some products to your cart and they will appear here"
+msgstr "কার্টে পণ্য যোগ করলে সেগুলো এখানে দেখা যাবে"
+
+msgid "Start Shopping"
+msgstr "কেনাকাটা শুরু করুন"
+
+#, python-format
+msgid "Sorry, %(name)s is out of stock."
+msgstr "দুঃখিত, %(name)s স্টকে নেই।"
+
+#, python-format
+msgid "Only %(stock)d %(name)s left, so your cart holds %(quantity)d."
+msgstr ""
+"%(name)s মাত্র %(stock)dটি বাকি আছে, তাই আপনার কার্টে %(quantity)dটি রাখা "
+"হয়েছে।"
+
+#, python-format
+msgid "%(name)s added to your cart."
+msgstr "%(name)s আপনার কার্টে যোগ করা হয়েছে।"
+
+#, python-format
+msgid "Please choose a %(options)s."
+msgstr "অনুগ্রহ করে %(options)s বেছে নিন।"
+
+msgid "Please choose a quantity between 1 and 9."
+msgstr "অনুগ্রহ করে ১ থেকে ৯-এর মধ্যে একটি পরিমাণ বেছে নিন।"
+
+#, python-format
+msgid "%(name)s: quantity updated."
+msgstr "%(name)s: পরিমাণ আপডেট করা হয়েছে।"
+
+#, python-format
+msgid "%(name)s removed from your cart."
+msgstr "%(name)s আপনার কার্ট থেকে সরানো হয়েছে।"
+
+#, python-format
+msgid "%(count)d Star"
+msgid_plural "%(count)d Stars"
+msgstr[0] "%(count)d স্টার"
+msgstr[1] "%(count)d স্টার"
+
+msgid "Write your review..."
+msgstr "আপনার রিভিউ লিখুন..."
+
+msgid "Rating"
+msgstr "রেটিং"
+
+msgid "Comment"
+msgstr "মন্তব্য"
+
+msgid "Size"
+msgstr "সাইজ"
+
+msgid "Colour"
+msgstr "রং"
+
+#, python-format
+msgid ""
+"Shop %(name)s at Online Shop: delivered across Bangladesh, paid securely "
+"online."
+msgstr ""
+"অনলাইন শপে %(name)s কিনুন: সারা বাংলাদেশে ডেলিভারি, নিরাপদে অনলাইনে পেমেন্ট।"
+
+msgid "Welcome to Online Shop"
+msgstr "অনলাইন শপে স্বাগতম"
+
+msgid "Discover our amazing products with great prices"
+msgstr "দারুণ দামে আমাদের চমৎকার পণ্যগুলো দেখুন"
+
+msgid "Categories"
+msgstr "ক্যাটাগরি"
+
+#, python-format
+msgid "All %(name)s"
+msgstr "সব %(name)s"
+
+#, python-format
+msgid "Results for &ldquo;%(query)s&rdquo;"
+msgstr "&ldquo;%(query)s&rdquo;-এর ফলাফল"
+
+msgid "All products"
+msgstr "সব পণ্য"
+
+msgid "Show all products"
+msgstr "সব পণ্য দেখুন"
+
+msgid "Sort by"
+msgstr "সাজান"
+
+msgid "Sort"
+msgstr "সাজান"
+
+msgid "Out of stock"
+msgstr "স্টকে নেই"
+
+#, python-format
+msgid "Only %(stock)s left"
+msgstr "মাত্র %(stock)sটি বাকি"
+
+msgid "View Details"
+msgstr "বিস্তারিত দেখুন"
+
+#, python-format
+msgid "Nothing matches &ldquo;%(query)s&rdquo;. Try another word."
+msgstr ""
+"&ldquo;%(query)s&rdquo;-এর সাথে কিছু মেলেনি। অন্য কোনো শব্দ দিয়ে চেষ্টা "
+"করুন।"
+
+msgid "No products here yet."
+msgstr "এখানে এখনো কোনো পণ্য নেই।"
+
+msgid "Product pages"
+msgstr "পণ্যের পাতা"
+
+msgid "Previous"
+msgstr "আগের"
+
+msgid "Next"
+msgstr "পরের"
+
+msgid "Home"
+msgstr "হোম"
+
+msgid "Previous photo"
+msgstr "আগের ছবি"
+
+msgid "Next photo"
+msgstr "পরের ছবি"
+
+#, python-format
+msgid "Photo %(number)s"
+msgstr "ছবি %(number)s"
+
+#, python-format
+msgid "Added on %(date)s"
+msgstr "যোগ করা হয়েছে %(date)s"
+
+msgid "Description"
+msgstr "বিবরণ"
+
+msgid "In stock"
+msgstr "স্টকে আছে"
+
+msgid "Add to Cart"
+msgstr "কার্টে যোগ করুন"
+
+msgid "Out of stock. Add it to your wishlist and check back soon."
+msgstr "স্টকে নেই। উইশলিস্টে যোগ করে রাখুন এবং কিছুদিন পর আবার দেখুন।"
+
+msgid "This product is no longer available."
+msgstr "এই পণ্যটি আর পাওয়া যাচ্ছে না।"
+
+msgid "In your wishlist"
+msgstr "আপনার উইশলিস্টে আছে"
+
+msgid "Remove"
+msgstr "সরিয়ে দিন"
+
+msgid "Add to wishlist"
+msgstr "উইশলিস্টে যোগ করুন"
+
+#, python-format
+msgid ""
+"<a href=\"%(login_url)s?next=%(next)s\">Log in</a> to save it to your "
+"wishlist."
+msgstr "উইশলিস্টে রাখতে <a href=\"%(login_url)s?next=%(next)s\">লগ ইন করুন</a>।"
+
+msgid "Product Details"
+msgstr "পণ্যের বিস্তারিত"
+
+msgid "Category:"
+msgstr "ক্যাটাগরি:"
+
+msgid ""
+"You pay on the payment provider's secure page; the shop never sees your "
+"card."
+msgstr ""
+"আপনি পেমেন্ট সেবাদাতার নিরাপদ পাতায় পেমেন্ট করেন; শপ কখনো আপনার কার্ডের "
+"তথ্য দেখে না।"
+
+msgid "Customer Reviews"
+msgstr "ক্রেতাদের রিভিউ"
+
+msgid "A customer"
+msgstr "একজন ক্রেতা"
+
+msgid "Bought this product from us"
+msgstr "আমাদের কাছ থেকে এই পণ্যটি কিনেছেন"
+
+msgid "Verified buyer"
+msgstr "যাচাইকৃত ক্রেতা"
+
+msgid "No reviews yet. Be the first to review this product!"
+msgstr "এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!"
+
+msgid "Leave a Review"
+msgstr "রিভিউ দিন"
+
+msgid "Submit Review"
+msgstr "রিভিউ জমা দিন"
+
+#, python-format
+msgid ""
+"You must <a href=\"%(login_url)s?next=%(next)s\">log in</a> to leave a "
+"review."
+msgstr "রিভিউ দিতে হলে <a href=\"%(login_url)s?next=%(next)s\">লগ ইন করুন</a>।"
+
+msgid "Name"
+msgstr "নাম"
+
+msgid "Price: low to high"
+msgstr "দাম: কম থেকে বেশি"
+
+msgid "Price: high to low"
+msgstr "দাম: বেশি থেকে কম"
+
+msgid "Newest"
+msgstr "নতুন"
+
+msgid "Best rated"
+msgstr "সেরা রেটিং"
+
+msgid "Language"
+msgstr "ভাষা"
+
+msgid "Change"
+msgstr "পরিবর্তন করুন"
+
+msgid "Search products"
+msgstr "পণ্য খুঁজুন"
+
+msgid "Search"
+msgstr "খুঁজুন"
+
+msgid "Cart"
+msgstr "কার্ট"
+
+msgid "Admin"
+msgstr "অ্যাডমিন"
+
+msgid "Sales"
+msgstr "বিক্রি"
+
+msgid "My Account"
+msgstr "আমার অ্যাকাউন্ট"
+
+msgid "Overview"
+msgstr "সারসংক্ষেপ"
+
+msgid "My orders"
+msgstr "আমার অর্ডার"
+
+msgid "Wishlist"
+msgstr "উইশলিস্ট"
+
+msgid "Addresses"
+msgstr "ঠিকানা"
+
+msgid "Payment methods"
+msgstr "পেমেন্ট পদ্ধতি"
+
+msgid "My reviews"
+msgstr "আমার রিভিউ"
+
+msgid "Personal details"
+msgstr "ব্যক্তিগত তথ্য"
+
+msgid "Logout"
+msgstr "লগ আউট"
+
+msgid "Login"
+msgstr "লগ ইন"
+
+msgid "Register"
+msgstr "রেজিস্টার"
