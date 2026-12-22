@@ -1,5 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8">
     {# Without this, phones lay the page out at desktop width and shrink it, so Bootstrap's mobile layouts never apply. #}
@@ -41,8 +42,23 @@
     {% block content %}{% endblock %}
 </main>
 
-<footer class="text-center text-muted small py-3">
-    &copy; {% now "Y" %} Online Shop
+<footer class="text-muted small py-3">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>&copy; {% now "Y" %} {% translate "Online Shop" %}</span>
+        {# set_language stores the choice in a cookie and sends the visitor back to this page. #}
+        <form action="{% url 'set_language' %}" method="post" class="d-flex align-items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label for="language" class="mb-0"><i class="fas fa-language me-1"></i>{% translate "Language" %}</label>
+            <select name="language" id="language" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                {% get_available_languages as languages %}
+                {% for code, name in languages %}
+                <option value="{{ code }}" lang="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Change" %}</button></noscript>
+        </form>
+    </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"

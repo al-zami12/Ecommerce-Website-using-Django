@@ -56,6 +56,8 @@ MIDDLEWARE = [
     # Serves collected static files (the admin's CSS and JS) with DEBUG off.
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Picks the language: the visitor's choice (a cookie), else their browser's.
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -117,7 +119,16 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'en'
+
+# The languages a visitor can switch between (footer). Translations of the
+# shop's own text live in locale/<code>/LC_MESSAGES/django.po; after editing
+# one, run `python manage.py compilemessages` (needs GNU gettext).
+LANGUAGES = [
+    ('en', 'English'),
+    ('bn', 'বাংলা'),
+]
+LOCALE_PATHS = [BASE_DIR / 'locale']
 
 # Dates on pages, in emails and on the sales dashboard are shown in this zone;
 # the database still stores UTC.

@@ -1,7 +1,8 @@
+{% load i18n %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm sticky-top">
   <div class="container">
     <a class="navbar-brand" href="{% url 'shop:home' %}">
-      <i class="fas fa-shop me-2"></i>Online Shop
+      <i class="fas fa-shop me-2"></i>{% translate "Online Shop" %}
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -10,18 +11,18 @@
     <div class="collapse navbar-collapse" id="navbarNav">
       <form action="{% url 'shop:home' %}" method="get" class="d-flex my-2 my-lg-0 ms-lg-4" role="search">
         <input type="search" name="q" value="{{ query|default:'' }}" class="form-control form-control-sm me-2"
-               placeholder="Search products" aria-label="Search products" maxlength="100">
-        <button type="submit" class="btn btn-outline-light btn-sm"><i class="fas fa-search"></i><span class="visually-hidden">Search</span></button>
+               placeholder="{% translate 'Search products' %}" aria-label="{% translate 'Search products' %}" maxlength="100">
+        <button type="submit" class="btn btn-outline-light btn-sm"><i class="fas fa-search"></i><span class="visually-hidden">{% translate "Search" %}</span></button>
       </form>
       <ul class="navbar-nav ms-auto">
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'shop:home' %}">
-            <i class="fas fa-home me-1"></i>Home
+            <i class="fas fa-home me-1"></i>{% translate "Home" %}
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'detail' %}active{% endif %}" href="{% url 'cart:detail' %}">
-            <i class="fas fa-shopping-cart me-1"></i>Cart
+            <i class="fas fa-shopping-cart me-1"></i>{% translate "Cart" %}
           </a>
         </li>
         {% if request.user.is_authenticated %}
@@ -29,35 +30,35 @@
           {% if request.user.is_staff %}
             <li class="nav-item">
               <a class="nav-link" href="{% url 'admin:index' %}">
-                <i class="fas fa-user-shield me-1"></i>Admin
+                <i class="fas fa-user-shield me-1"></i>{% translate "Admin" %}
               </a>
             </li>
             <li class="nav-item">
               <a class="nav-link" href="{% url 'orders:dashboard' %}">
-                <i class="fas fa-chart-column me-1"></i>Sales
+                <i class="fas fa-chart-column me-1"></i>{% translate "Sales" %}
               </a>
             </li>
           {% endif %}
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle {% if request.resolver_match.namespace == 'accounts' %}active{% endif %}"
                href="{% url 'accounts:overview' %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="fas fa-user-circle me-1"></i>My Account
+              <i class="fas fa-user-circle me-1"></i>{% translate "My Account" %}
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-              <li><a class="dropdown-item" href="{% url 'accounts:overview' %}"><i class="fas fa-gauge fa-fw me-2"></i>Overview</a></li>
-              <li><a class="dropdown-item" href="{% url 'accounts:orders' %}"><i class="fas fa-box fa-fw me-2"></i>My orders</a></li>
-              <li><a class="dropdown-item" href="{% url 'accounts:wishlist' %}"><i class="fas fa-heart fa-fw me-2"></i>Wishlist</a></li>
-              <li><a class="dropdown-item" href="{% url 'accounts:addresses' %}"><i class="fas fa-location-dot fa-fw me-2"></i>Addresses</a></li>
-              <li><a class="dropdown-item" href="{% url 'accounts:payment_methods' %}"><i class="fas fa-credit-card fa-fw me-2"></i>Payment methods</a></li>
-              <li><a class="dropdown-item" href="{% url 'accounts:reviews' %}"><i class="fas fa-star fa-fw me-2"></i>My reviews</a></li>
-              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fas fa-user fa-fw me-2"></i>Personal details</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:overview' %}"><i class="fas fa-gauge fa-fw me-2"></i>{% translate "Overview" %}</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:orders' %}"><i class="fas fa-box fa-fw me-2"></i>{% translate "My orders" %}</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:wishlist' %}"><i class="fas fa-heart fa-fw me-2"></i>{% translate "Wishlist" %}</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:addresses' %}"><i class="fas fa-location-dot fa-fw me-2"></i>{% translate "Addresses" %}</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:payment_methods' %}"><i class="fas fa-credit-card fa-fw me-2"></i>{% translate "Payment methods" %}</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:reviews' %}"><i class="fas fa-star fa-fw me-2"></i>{% translate "My reviews" %}</a></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fas fa-user fa-fw me-2"></i>{% translate "Personal details" %}</a></li>
               <li><hr class="dropdown-divider"></li>
               <li>
                 {# Logging out changes state, so it is a POST form rather than a link. #}
                 <form action="{% url 'accounts:logout' %}" method="post">
                   {% csrf_token %}
                   <button type="submit" class="dropdown-item">
-                    <i class="fas fa-sign-out-alt fa-fw me-2"></i>Logout
+                    <i class="fas fa-sign-out-alt fa-fw me-2"></i>{% translate "Logout" %}
                   </button>
                 </form>
               </li>
@@ -66,12 +67,12 @@
         {% else %}
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'accounts:login' %}">
-              <i class="fas fa-sign-in-alt me-1"></i>Login
+              <i class="fas fa-sign-in-alt me-1"></i>{% translate "Login" %}
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'register' %}active{% endif %}" href="{% url 'accounts:register' %}">
-              <i class="fas fa-user-plus me-1"></i>Register
+              <i class="fas fa-user-plus me-1"></i>{% translate "Register" %}
             </a>
           </li>
         {% endif %}
