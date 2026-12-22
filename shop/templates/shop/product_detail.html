@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
-{% load shop_extras %}
-{% block title %}{{ product.name }} | Online Shop{% endblock %}
+{% load i18n shop_extras %}
+{% block title %}{{ product.name }} | {% translate "Online Shop" %}{% endblock %}
 {% block meta_description %}{{ product.description|striptags|truncatechars:155 }}{% endblock %}
 {% block og_type %}product{% endblock %}
 {% block og_title %}{{ product.name }} - {{ product.price|money }}{% endblock %}
@@ -16,7 +16,7 @@
     <!-- Breadcrumb -->
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'shop:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'shop:home' %}">{% translate "Home" %}</a></li>
             {% with category=product.category.all|first %}{% if category %}
             <li class="breadcrumb-item"><a href="{{ category.get_absolute_url }}">{{ category.name }}</a></li>
             {% endif %}{% endwith %}
@@ -44,18 +44,18 @@
                     {% endfor %}
                 </div>
                 <button class="carousel-control-prev" type="button" data-bs-target="#productGallery" data-bs-slide="prev">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous photo</span>
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">{% translate "Previous photo" %}</span>
                 </button>
                 <button class="carousel-control-next" type="button" data-bs-target="#productGallery" data-bs-slide="next">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next photo</span>
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">{% translate "Next photo" %}</span>
                 </button>
             </div>
             <div class="d-flex gap-2 mt-2 flex-wrap">
                 <button type="button" data-bs-target="#productGallery" data-bs-slide-to="0" class="btn p-0 border"
-                        aria-label="Photo 1"><img src="{{ product.image.url }}" alt="" width="64" height="64" style="object-fit: cover;"></button>
+                        aria-label="{% blocktranslate with number=1 %}Photo {{ number }}{% endblocktranslate %}"><img src="{{ product.image.url }}" alt="" width="64" height="64" style="object-fit: cover;"></button>
                 {% for photo in gallery %}
                 <button type="button" data-bs-target="#productGallery" data-bs-slide-to="{{ forloop.counter }}" class="btn p-0 border"
-                        aria-label="Photo {{ forloop.counter|add:1 }}"><img src="{{ photo.image.url }}" alt="" width="64" height="64" style="object-fit: cover;" loading="lazy"></button>
+                        aria-label="{% blocktranslate with number=forloop.counter|add:1 %}Photo {{ number }}{% endblocktranslate %}"><img src="{{ photo.image.url }}" alt="" width="64" height="64" style="object-fit: cover;" loading="lazy"></button>
                 {% endfor %}
             </div>
             {% else %}
@@ -88,11 +88,11 @@
 
             <p class="text-muted mb-3">
                 <i class="fas fa-calendar-alt me-2"></i>
-                Added on {{ product.created|date:"F d, Y" }}
+                {% blocktranslate with date=product.created|date:"F d, Y" %}Added on {{ date }}{% endblocktranslate %}
             </p>
 
             <div class="mb-4">
-                <h2 class="h4 mb-3">Description</h2>
+                <h2 class="h4 mb-3">{% translate "Description" %}</h2>
                 <p class="text-muted">{{ product.description }}</p>
             </div>
 
@@ -103,7 +103,7 @@
             {% if product.status and product.in_stock %}
             <p class="mb-2 {% if product.low_stock %}text-warning fw-semibold{% else %}text-success{% endif %}">
                 <i class="fas fa-box me-1"></i>
-                {% if product.low_stock %}Only {{ product.stock }} left{% else %}In stock{% endif %}
+                {% if product.low_stock %}{% blocktranslate with stock=product.stock %}Only {{ stock }} left{% endblocktranslate %}{% else %}{% translate "In stock" %}{% endif %}
             </p>
             <!-- Add to Cart Form -->
             <form action="{% url 'cart:cart_add' product.id %}" method="post" class="mb-4">
@@ -117,15 +117,15 @@
                     {% endfor %}
                     <div class="col">
                         <button type="submit" class="btn btn-primary btn-lg">
-                            <i class="fas fa-shopping-cart me-2"></i>Add to Cart
+                            <i class="fas fa-shopping-cart me-2"></i>{% translate "Add to Cart" %}
                         </button>
                     </div>
                 </div>
             </form>
             {% elif product.status %}
-            <div class="alert alert-secondary mb-4">Out of stock. Add it to your wishlist and check back soon.</div>
+            <div class="alert alert-secondary mb-4">{% translate "Out of stock. Add it to your wishlist and check back soon." %}</div>
             {% else %}
-            <div class="alert alert-secondary mb-4">This product is no longer available.</div>
+            <div class="alert alert-secondary mb-4">{% translate "This product is no longer available." %}</div>
             {% endif %}
 
             <!-- Wishlist -->
@@ -136,7 +136,7 @@
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.path }}">
                             <button type="submit" class="btn btn-outline-danger">
-                                <i class="fas fa-heart me-2"></i>In your wishlist &middot; Remove
+                                <i class="fas fa-heart me-2"></i>{% translate "In your wishlist" %} &middot; {% translate "Remove" %}
                             </button>
                         </form>
                     {% elif product.status %}
@@ -144,32 +144,32 @@
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.path }}">
                             <button type="submit" class="btn btn-outline-danger">
-                                <i class="far fa-heart me-2"></i>Add to wishlist
+                                <i class="far fa-heart me-2"></i>{% translate "Add to wishlist" %}
                             </button>
                         </form>
                     {% endif %}
                 {% else %}
                     <p class="text-muted mb-0"><i class="far fa-heart me-1"></i>
-                        <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log in</a> to save it to your wishlist.</p>
+                        {% url 'accounts:login' as login_url %}{% blocktranslate with next=request.path|urlencode %}<a href="{{ login_url }}?next={{ next }}">Log in</a> to save it to your wishlist.{% endblocktranslate %}</p>
                 {% endif %}
             </div>
 
             <!-- Additional Info -->
             <div class="card shadow-sm">
                 <div class="card-body">
-                    <h3 class="h5 mb-3">Product Details</h3>
+                    <h3 class="h5 mb-3">{% translate "Product Details" %}</h3>
                     {# Only facts the shop can stand behind: no blanket shipping or stock promises. #}
                     <ul class="list-unstyled mb-0">
                         <li class="mb-2">
                             <i class="fas fa-tags text-secondary me-2"></i>
-                            Category:
+                            {% translate "Category:" %}
                             {% for category in product.category.all %}
                                 <a href="{{ category.get_absolute_url }}">{{ category.name }}</a>{% if not forloop.last %}, {% endif %}
                             {% endfor %}
                         </li>
                         <li>
                             <i class="fas fa-lock text-secondary me-2"></i>
-                            You pay on the payment provider's secure page; the shop never sees your card.
+                            {% translate "You pay on the payment provider's secure page; the shop never sees your card." %}
                         </li>
                     </ul>
                 </div>
@@ -182,15 +182,15 @@
     <!-- ========================= -->
     <div class="row mt-5">
         <div class="col-lg-8">
-            <h3 class="mb-4">Customer Reviews</h3>
+            <h3 class="mb-4">{% translate "Customer Reviews" %}</h3>
 
             {% if reviews %}
                 {% for review in reviews %}
                     <div class="border rounded p-3 mb-3">
                         {# Never {{ review.user }}: User.__str__ is the email address, and this page is public. #}
-                        <strong>{{ review.user.full_name|default:"A customer" }}</strong>
+                        <strong>{% translate "A customer" as anonymous %}{{ review.user.full_name|default:anonymous }}</strong>
                         {% if review.verified_buyer %}
-                        <span class="badge text-bg-success ms-1" title="Bought this product from us"><i class="fas fa-check me-1"></i>Verified buyer</span>
+                        <span class="badge text-bg-success ms-1" title="{% translate 'Bought this product from us' %}"><i class="fas fa-check me-1"></i>{% translate "Verified buyer" %}</span>
                         {% endif %}
                         <span class="text-warning">{{ review.rating }}/5 ★</span>
                         <p class="mb-1 mt-2">{{ review.comment }}</p>
@@ -198,13 +198,13 @@
                     </div>
                 {% endfor %}
             {% else %}
-                <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+                <p class="text-muted">{% translate "No reviews yet. Be the first to review this product!" %}</p>
             {% endif %}
         </div>
 
         <div class="col-lg-8 mt-4">
             {% if user.is_authenticated %}
-                <h4>Leave a Review</h4>
+                <h4>{% translate "Leave a Review" %}</h4>
                 <form method="post" class="border p-4 rounded shadow-sm bg-light">
                     {% csrf_token %}
                     <div class="mb-3">
@@ -215,10 +215,10 @@
                         {{ review_form.comment.label_tag }}
                         {{ review_form.comment }}
                     </div>
-                    <button type="submit" class="btn btn-success">Submit Review</button>
+                    <button type="submit" class="btn btn-success">{% translate "Submit Review" %}</button>
                 </form>
             {% else %}
-                <p class="text-muted">You must <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">log in</a> to leave a review.</p>
+                {% url 'accounts:login' as login_url %}<p class="text-muted">{% blocktranslate with next=request.path|urlencode %}You must <a href="{{ login_url }}?next={{ next }}">log in</a> to leave a review.{% endblocktranslate %}</p>
             {% endif %}
         </div>
     </div>

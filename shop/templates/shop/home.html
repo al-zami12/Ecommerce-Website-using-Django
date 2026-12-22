@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
-{% load shop_extras %}
+{% load i18n shop_extras %}
 {% load thumbnail %}
 
-{% block title %}{% if current_category %}{{ current_category.name }} | {% endif %}Online Shop{% endblock %}
-{% block og_title %}{% if current_category %}{{ current_category.name }} | {% endif %}Online Shop{% endblock %}
-{% block meta_description %}{% if current_category %}Shop {{ current_category.name }} at Online Shop: delivered across Bangladesh, paid securely online.{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block title %}{% if current_category %}{{ current_category.name }} | {% endif %}{% translate "Online Shop" %}{% endblock %}
+{% block og_title %}{% if current_category %}{{ current_category.name }} | {% endif %}{% translate "Online Shop" %}{% endblock %}
+{% block meta_description %}{% if current_category %}{% blocktranslate with name=current_category.name %}Shop {{ name }} at Online Shop: delivered across Bangladesh, paid securely online.{% endblocktranslate %}{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
 <div class="bg-light py-5 mb-5">
     <div class="container">
-        <h1 class="display-4 fw-bold">Welcome to Online Shop</h1>
-        <p class="lead text-muted">Discover our amazing products with great prices</p>
+        <h1 class="display-4 fw-bold">{% translate "Welcome to Online Shop" %}</h1>
+        <p class="lead text-muted">{% translate "Discover our amazing products with great prices" %}</p>
     </div>
 </div>
 
@@ -19,7 +19,7 @@
 <div class="container mb-5">
     <div class="row">
         <div class="col-12">
-            <h2 class="mb-4">Categories</h2>
+            <h2 class="mb-4">{% translate "Categories" %}</h2>
             <div class="d-flex flex-wrap gap-2">
                 {% for category in categories %}
                     <div class="dropdown">
@@ -27,7 +27,7 @@
                             {{ category.name }}
                         </button>
                         <ul class="dropdown-menu shadow-sm">
-                            <li><a class="dropdown-item fw-semibold" href="{{ category.get_absolute_url }}">All {{ category.name|lower }}</a></li>
+                            <li><a class="dropdown-item fw-semibold" href="{{ category.get_absolute_url }}">{% blocktranslate with name=category.name|lower %}All {{ name }}{% endblocktranslate %}</a></li>
                             <li><hr class="dropdown-divider"></li>
                             {% for sub in category.sub_categories.all %}
                                 <li><a class="dropdown-item" href="{{ sub.get_absolute_url }}">{{ sub.name }}</a></li>
@@ -43,15 +43,15 @@
 <!-- Products Grid -->
 <div class="container">
     <div class="d-flex align-items-baseline gap-3 mb-4">
-        <h2 class="mb-0">{% if query %}Results for &ldquo;{{ query }}&rdquo;{% elif current_category %}{{ current_category.name }}{% else %}All products{% endif %}</h2>
-        {% if current_category or query %}<a href="{% url 'shop:home' %}" class="small">Show all products</a>{% endif %}
+        <h2 class="mb-0">{% if query %}{% blocktranslate %}Results for &ldquo;{{ query }}&rdquo;{% endblocktranslate %}{% elif current_category %}{{ current_category.name }}{% else %}{% translate "All products" %}{% endif %}</h2>
+        {% if current_category or query %}<a href="{% url 'shop:home' %}" class="small">{% translate "Show all products" %}</a>{% endif %}
         <form method="get" class="ms-auto d-flex align-items-center gap-2">
             {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
-            <label for="sort" class="small text-muted text-nowrap">Sort by</label>
+            <label for="sort" class="small text-muted text-nowrap">{% translate "Sort by" %}</label>
             <select name="sort" id="sort" class="form-select form-select-sm" onchange="this.form.submit()">
                 {% for key, label in sorts %}<option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
-            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Sort</button></noscript>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Sort" %}</button></noscript>
         </form>
     </div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
@@ -63,8 +63,8 @@
                     {% endthumbnail %}
                     <div class="card-body">
                         <h5 class="card-title mb-1">{{ product.name }}</h5>
-                        {% if not product.in_stock %}<span class="badge bg-secondary mb-1">Out of stock</span>
-                        {% elif product.low_stock %}<span class="badge bg-warning text-dark mb-1">Only {{ product.stock }} left</span>{% endif %}
+                        {% if not product.in_stock %}<span class="badge bg-secondary mb-1">{% translate "Out of stock" %}</span>
+                        {% elif product.low_stock %}<span class="badge bg-warning text-dark mb-1">{% blocktranslate with stock=product.stock %}Only {{ stock }} left{% endblocktranslate %}</span>{% endif %}
 
                         <!-- ⭐ Star Rating -->
                         <p class="text-warning mb-2" style="font-size: 0.9rem;">
@@ -85,22 +85,22 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="h5 mb-0">{{ product.price|money }}</span>
                             <a href="{{ product.get_absolute_url }}" class="btn btn-primary">
-                                <i class="fas fa-eye me-1"></i>View Details
+                                <i class="fas fa-eye me-1"></i>{% translate "View Details" %}
                             </a>
                         </div>
                     </div>
                 </div>
             </div>
         {% empty %}
-            <p class="text-muted">{% if query %}Nothing matches &ldquo;{{ query }}&rdquo;. Try another word.{% else %}No products here yet.{% endif %}</p>
+            <p class="text-muted">{% if query %}{% blocktranslate %}Nothing matches &ldquo;{{ query }}&rdquo;. Try another word.{% endblocktranslate %}{% else %}{% translate "No products here yet." %}{% endif %}</p>
         {% endfor %}
     </div>
 
     {% if page.has_other_pages %}
-    <nav aria-label="Product pages" class="mt-4">
+    <nav aria-label="{% translate 'Product pages' %}" class="mt-4">
         <ul class="pagination justify-content-center">
             {% if page.has_previous %}
-            <li class="page-item"><a class="page-link" href="?{{ keep }}&amp;page={{ page.previous_page_number }}">Previous</a></li>
+            <li class="page-item"><a class="page-link" href="?{{ keep }}&amp;page={{ page.previous_page_number }}">{% translate "Previous" %}</a></li>
             {% endif %}
             {% for number in page.paginator.page_range %}
             <li class="page-item {% if number == page.number %}active{% endif %}">
@@ -108,7 +108,7 @@
             </li>
             {% endfor %}
             {% if page.has_next %}
-            <li class="page-item"><a class="page-link" href="?{{ keep }}&amp;page={{ page.next_page_number }}">Next</a></li>
+            <li class="page-item"><a class="page-link" href="?{{ keep }}&amp;page={{ page.next_page_number }}">{% translate "Next" %}</a></li>
             {% endif %}
         </ul>
     </nav>

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from cart.forms import Add2CartForm
@@ -25,12 +26,12 @@ def _set_quantity(request, cart, product, wanted, options=None):
     """
     available = product.stock - cart.units_of(product, excluding_key=line_key(product, options))
     if available <= 0:
-        messages.error(request, f'Sorry, {product.name} is out of stock.', 'danger')
+        messages.error(request, _('Sorry, %(name)s is out of stock.') % {'name': product.name}, 'danger')
         return False
     quantity = min(wanted, available)
     if quantity < wanted:
-        messages.warning(request, f'Only {product.stock} {product.name} left, so your cart holds {quantity}.',
-                         'warning')
+        messages.warning(request, _('Only %(stock)d %(name)s left, so your cart holds %(quantity)d.') % {
+            'stock': product.stock, 'name': product.name, 'quantity': quantity}, 'warning')
     cart.add(product=product, quantity=quantity, override=True, options=options)
     return True
 
@@ -46,13 +47,13 @@ def cart_add(request, product_id):
         wanted = cart.quantity_of(product, options) + form.cleaned_data['quantity']
         if not _set_quantity(request, cart, product, wanted, options):
             return redirect(product.get_absolute_url())
-        messages.success(request, f'{product.name} added to your cart.', 'success')
+        messages.success(request, _('%(name)s added to your cart.') % {'name': product.name}, 'success')
     else:
         if set(form.errors) - {'quantity'}:
             missing = ', '.join(form.fields[kind].label.lower() for kind in form.option_kinds if kind in form.errors)
-            messages.error(request, f'Please choose a {missing}.', 'danger')
+            messages.error(request, _('Please choose a %(options)s.') % {'options': missing}, 'danger')
         else:
-            messages.error(request, 'Please choose a quantity between 1 and 9.', 'danger')
+            messages.error(request, _('Please choose a quantity between 1 and 9.'), 'danger')
         return redirect(product.get_absolute_url())
 
     return redirect('cart:detail')
@@ -71,9 +72,9 @@ def cart_update(request, product_id):
     form = Add2CartForm(request.POST)
     if form.is_valid():
         if _set_quantity(request, cart, product, form.cleaned_data['quantity'], options):
-            messages.success(request, f'{product.name}: quantity updated.', 'success')
+            messages.success(request, _('%(name)s: quantity updated.') % {'name': product.name}, 'success')
     else:
-        messages.error(request, 'Please choose a quantity between 1 and 9.', 'danger')
+        messages.error(request, _('Please choose a quantity between 1 and 9.'), 'danger')
     return redirect('cart:detail')
 
 
@@ -83,5 +84,5 @@ def cart_remove(request, product_id):
     cart = Cart(request)
     product = get_object_or_404(Product, id=product_id)
     cart.remove(product, key=request.POST.get('line') or None)
-    messages.success(request, f'{product.name} removed from your cart.', 'success')
+    messages.success(request, _('%(name)s removed from your cart.') % {'name': product.name}, 'success')
     return redirect('cart:detail')

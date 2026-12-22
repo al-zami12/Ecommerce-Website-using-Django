@@ -1,11 +1,15 @@
 from django import forms
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 
 class Add2CartForm(forms.Form):
     """Quantity, plus one required choice per kind of option the product has (size, colour)."""
 
-    quantity = forms.IntegerField(min_value=1, max_value=9, widget=forms.NumberInput(attrs={'class': 'form-control',
-                                                                                            'placeholder': 'quantity'}))
+    quantity = forms.IntegerField(
+        label=_('Quantity'), min_value=1, max_value=9,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'placeholder': _('quantity')}),
+    )
 
     def __init__(self, *args, product=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -13,9 +17,10 @@ class Add2CartForm(forms.Form):
         if product is None:
             return
         for kind, label in product.option_choices():
-            values = product.option_values(kind)
+            prompt = gettext('Choose %(option)s') % {'option': str(label).lower()}
             self.fields[kind] = forms.ChoiceField(
-                label=label, choices=[('', f'Choose {label.lower()}')] + [(v, v) for v in values],
+                label=label,
+                choices=[('', prompt)] + [(value, value) for value in product.option_values(kind)],
                 widget=forms.Select(attrs={'class': 'form-select'}),
             )
             self.option_kinds.append(kind)

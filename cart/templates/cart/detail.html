@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% load shop_extras %}
+{% load i18n shop_extras %}
 
-{% block title %}Shopping Cart | Online Shop{% endblock %}
+{% block title %}{% translate "Shopping Cart" %} | {% translate "Online Shop" %}{% endblock %}
 
 {% block title-head %}
 <div class="container">
-    <h1 class="display-4 fw-bold text-center">Shopping Cart</h1>
+    <h1 class="display-4 fw-bold text-center">{% translate "Shopping Cart" %}</h1>
 </div>
 
 {% endblock %}
@@ -15,17 +15,17 @@
     {% if lines %}
         <div class="card shadow-sm">
             <div class="card-header bg-white">
-                <h4 class="mb-0">Shopping Cart</h4>
+                <h4 class="mb-0">{% translate "Shopping Cart" %}</h4>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th scope="col">Product</th>
-                                <th scope="col">Price</th>
-                                <th scope="col">Quantity</th>
-                                <th scope="col">Total</th>
+                                <th scope="col">{% translate "Product" %}</th>
+                                <th scope="col">{% translate "Price" %}</th>
+                                <th scope="col">{% translate "Quantity" %}</th>
+                                <th scope="col">{% translate "Total" %}</th>
                                 <th scope="col"></th>
                             </tr>
                         </thead>
@@ -43,7 +43,7 @@
                                             <div>
                                                 <h6 class="mb-0">{{ item.product.name }}</h6>
                                                 {% if item.options_label %}<small class="d-block">{{ item.options_label }}</small>{% endif %}
-                                                <small class="text-muted">SKU: {{ item.product.id }}</small>
+                                                <small class="text-muted">{% blocktranslate with id=item.product.id %}SKU: {{ id }}{% endblocktranslate %}</small>
                                             </div>
                                         </div>
                                     </td>
@@ -54,8 +54,8 @@
                                             {% csrf_token %}
                                             <input type="hidden" name="line" value="{{ item.key }}">
                                             <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="9"
-                                                   class="form-control" aria-label="Quantity of {{ item.product.name }}">
-                                            <button type="submit" class="btn btn-outline-secondary">Update</button>
+                                                   class="form-control" aria-label="{% blocktranslate with name=item.product.name %}Quantity of {{ name }}{% endblocktranslate %}">
+                                            <button type="submit" class="btn btn-outline-secondary">{% translate "Update" %}</button>
                                         </form>
                                     </td>
                                     <td>{{ item.total_price|money }}</td>
@@ -64,7 +64,7 @@
                                             {% csrf_token %}
                                             <input type="hidden" name="line" value="{{ item.key }}">
                                             <button type="submit" class="btn btn-outline-danger btn-sm"
-                                                    aria-label="Remove {{ item.product.name }}">
+                                                    aria-label="{% blocktranslate with name=item.product.name %}Remove {{ name }}{% endblocktranslate %}">
                                                 <i class="fas fa-trash-alt"></i>
                                             </button>
                                         </form>
@@ -79,16 +79,16 @@
                 <div class="row align-items-center">
                     <div class="col-md-6">
                         <a href="{% url 'shop:home' %}" class="btn btn-outline-primary">
-                            <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                            <i class="fas fa-arrow-left me-2"></i>{% translate "Continue Shopping" %}
                         </a>
                     </div>
                     <div class="col-md-6 text-md-end">
                         <div class="mb-3">
-                            <span class="h5 me-2">Total:</span>
+                            <span class="h5 me-2">{% translate "Total:" %}</span>
                             <span class="h4 text-primary">{{ cart.get_total_price|money }}</span>
                         </div>
                         <a href="{% url 'orders:checkout' %}" class="btn btn-primary btn-lg">
-                            <i class="fas fa-shopping-cart me-2"></i>Proceed to Checkout
+                            <i class="fas fa-shopping-cart me-2"></i>{% translate "Proceed to Checkout" %}
                         </a>
                     </div>
                 </div>
@@ -97,10 +97,10 @@
     {% else %}
         <div class="text-center py-5">
             <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
-            <h3>Your cart is empty</h3>
-            <p class="text-muted">Add some products to your cart and they will appear here</p>
+            <h3>{% translate "Your cart is empty" %}</h3>
+            <p class="text-muted">{% translate "Add some products to your cart and they will appear here" %}</p>
             <a href="{% url 'shop:home' %}" class="btn btn-primary">
-                Start Shopping
+                {% translate "Start Shopping" %}
             </a>
         </div>
     {% endif %}

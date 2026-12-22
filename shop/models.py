@@ -3,6 +3,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Avg
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 
 class Category(models.Model):
@@ -97,8 +98,8 @@ class ProductOption(models.Model):
     """
 
     class Kind(models.TextChoices):
-        SIZE = 'size', 'Size'
-        COLOUR = 'colour', 'Colour'
+        SIZE = 'size', _('Size')
+        COLOUR = 'colour', _('Colour')
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='options')
     kind = models.CharField(max_length=10, choices=Kind.choices)

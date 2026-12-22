@@ -4,6 +4,7 @@ from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import WishlistItem
 from cart.forms import Add2CartForm
@@ -15,11 +16,11 @@ PAGE_SIZE = 12
 
 # ?sort= value -> (label, ordering). Anything else falls back to the first.
 SORTS = {
-    'name': ('Name', ('name',)),
-    'price': ('Price: low to high', ('price', 'name')),
-    '-price': ('Price: high to low', ('-price', 'name')),
-    'newest': ('Newest', ('-created', 'name')),
-    'rating': ('Best rated', (F('avg_rating').desc(nulls_last=True), 'name')),
+    'name': (_('Name'), ('name',)),
+    'price': (_('Price: low to high'), ('price', 'name')),
+    '-price': (_('Price: high to low'), ('-price', 'name')),
+    'newest': (_('Newest'), ('-created', 'name')),
+    'rating': (_('Best rated'), (F('avg_rating').desc(nulls_last=True), 'name')),
 }
 
 
