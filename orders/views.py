@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404, HttpResponse
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.models import Address
 from cart.utils.cart import Cart
+from orders.dashboard import sales_summary
 from orders.forms import CheckoutForm, CouponForm
 from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.invoices import render_invoice
@@ -122,6 +124,12 @@ def detail(request, order_id):
         user=request.user,
     )
     return render(request, 'orders/order.html', {'order': order, 'form': CouponForm()})
+
+
+@staff_member_required
+def dashboard(request):
+    """Sales for the last 30 days, what is waiting to ship, and what is running out."""
+    return render(request, 'orders/dashboard.html', sales_summary())
 
 
 @login_required

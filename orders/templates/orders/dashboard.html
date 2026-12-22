@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load shop_extras %}
+
+{% block title %}Sales | Online Shop{% endblock %}
+
+{% block content %}
+<style>
+  /* Chart tokens: one series, so one hue. The site is light-only today; the
+     dark values are ready for Bootstrap's data-bs-theme="dark". */
+  .viz-root {
+    --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --series-1: #257de0;
+  }
+  [data-bs-theme="dark"] .viz-root {
+    --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --series-1: #338ced;
+  }
+  .viz-root { color: var(--text-primary); }
+  .kpi-value { font-size: 1.75rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi-hero { font-size: 3rem; }
+  .kpi-label { color: var(--text-secondary); font-size: .875rem; }
+  .chart { display: grid; grid-template-columns: auto 1fr; gap: 0 .5rem; }
+  .chart-ticks { display: flex; flex-direction: column; justify-content: space-between; height: 220px;
+                 color: var(--text-secondary); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .chart-ticks span { transform: translateY(-50%); }
+  .chart-ticks span:last-child { transform: translateY(0); }
+  .chart-plot { position: relative; height: 220px; border-bottom: 1px solid var(--grid); }
+  .chart-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+  .chart-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+  /* The slot is the hit target: the full column height, wider than the bar. */
+  .bar-slot { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center;
+              outline: none; }
+  .bar { width: 100%; max-width: 24px; background: var(--series-1); border-radius: 4px 4px 0 0; }
+  .bar-slot:hover .bar, .bar-slot:focus-visible .bar { filter: brightness(.88); }
+  .bar-slot:focus-visible { box-shadow: inset 0 0 0 2px var(--text-secondary); border-radius: 4px; }
+  .bar-tip { display: none; position: absolute; left: 50%; transform: translateX(-50%);
+             z-index: 2; white-space: nowrap; background: var(--surface-1); color: var(--text-primary);
+             border: 1px solid var(--grid); border-radius: 6px; padding: .25rem .5rem; font-size: .75rem;
+             box-shadow: 0 2px 8px rgba(0,0,0,.12); pointer-events: none; }
+  .bar-slot:hover .bar-tip, .bar-slot:focus-visible .bar-tip { display: block; }
+  .chart-days { grid-column: 2; display: flex; gap: 2px; color: var(--text-secondary); font-size: .75rem; margin-top: .25rem; }
+  .chart-days span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; }
+  .muted { color: var(--text-secondary); }
+</style>
+
+<div class="container py-4 viz-root">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-3">
+        <h1 class="h3 mb-0">Sales</h1>
+        <span class="muted small">Last {{ days }} days: {{ start|date:"j M" }} – {{ today|date:"j M Y" }}</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Revenue</div>
+                <div class="kpi-value kpi-hero">{{ revenue|money }}</div>
+            </div></div>
+        </div>
+        <div class="col-4 col-lg-2">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Paid orders</div>
+                <div class="kpi-value">{{ order_count }}</div>
+            </div></div>
+        </div>
+        <div class="col-4 col-lg-2">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Average order</div>
+                <div class="kpi-value">{{ average_order|money }}</div>
+            </div></div>
+        </div>
+        <div class="col-4 col-lg-2">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Waiting to ship</div>
+                <div class="kpi-value">{{ to_ship }}</div>
+                <a href="{% url 'admin:orders_order_changelist' %}?status__exact=paid" class="small">Open in admin</a>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card mb-4"><div class="card-body">
+        <h2 class="h6 mb-3">Revenue per day</h2>
+        <div class="chart" role="img" aria-label="Column chart of revenue per day for the last {{ days }} days. The same figures are in the table below.">
+            <div class="chart-ticks" aria-hidden="true">
+                {% for tick in ticks %}<span>{{ tick|floatformat:"0g" }}</span>{% endfor %}
+            </div>
+            <div class="chart-plot">
+                {% for tick in ticks %}{% if not forloop.last %}
+                <div class="chart-grid" style="top: {% widthratio forloop.counter0 4 100 %}%"></div>
+                {% endif %}{% endfor %}
+                <div class="chart-bars">
+                    {% for bar in bars %}
+                    <div class="bar-slot" tabindex="0" aria-label="{{ bar.day|date:'j F' }}: {{ bar.revenue|money }}">
+                        {% if bar.revenue %}<div class="bar" style="height: {{ bar.height|stringformat:'.2f' }}%"></div>{% endif %}
+                        <div class="bar-tip" style="bottom: calc({{ bar.height|stringformat:'.2f' }}% + 6px)"><strong>{{ bar.revenue|money }}</strong><br><span class="muted">{{ bar.day|date:"D j M" }}</span></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="chart-days" aria-hidden="true">
+                {% for bar in bars %}<span>{% if bar.label %}{{ bar.day|date:"j M" }}{% endif %}</span>{% endfor %}
+            </div>
+        </div>
+        <details class="mt-3">
+            <summary class="small">Show as a table</summary>
+            <table class="table table-sm mt-2 mb-0">
+                <thead><tr><th>Day</th><th class="text-end">Revenue</th></tr></thead>
+                <tbody>
+                {% for bar in bars %}<tr><td>{{ bar.day|date:"D j M Y" }}</td><td class="text-end">{{ bar.revenue|money }}</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </details>
+    </div></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6">Best sellers</h2>
+                {% if best_sellers %}
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Product</th><th class="text-end">Units</th><th class="text-end">Takings</th></tr></thead>
+                    <tbody>
+                    {% for row in best_sellers %}
+                    <tr><td>{{ row.product_name }}</td><td class="text-end">{{ row.units }}</td><td class="text-end">{{ row.takings|money }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <p class="muted small mb-0 mt-2">Takings are before coupons.</p>
+                {% else %}
+                <p class="muted mb-0">No paid orders in this period yet.</p>
+                {% endif %}
+            </div></div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6">Running low</h2>
+                {% if low_stock %}
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Product</th><th class="text-end">In stock</th></tr></thead>
+                    <tbody>
+                    {% for product in low_stock %}
+                    <tr>
+                        <td><a href="{% url 'admin:shop_product_change' product.id %}">{{ product.name }}</a></td>
+                        <td class="text-end">{% if product.stock %}{{ product.stock }}{% else %}<span class="badge text-bg-danger"><i class="fas fa-ban me-1"></i>Sold out</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="muted mb-0">Every product has more than 5 in stock.</p>
+                {% endif %}
+            </div></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
