@@ -138,7 +138,7 @@ class Review(models.Model):
         choices=[(i, str(i)) for i in range(1, 6)],
         validators=[MinValueValidator(1), MaxValueValidator(5)],
     )
-    comment = models.TextField()
+    comment = models.TextField(max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

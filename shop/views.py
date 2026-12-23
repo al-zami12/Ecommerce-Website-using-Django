@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Exists, F, OuterRef, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -62,10 +63,26 @@ def home(request, slug=None):
     })
 
 
+def may_open_hidden(user, product):
+    """Whether `user` may open the page of a product that is not on sale.
+
+    It may be one that is not announced yet, so strangers get a 404. Staff can
+    preview it, and customers can follow the links in their own account.
+    """
+    return user.is_authenticated and (
+        user.is_staff
+        or OrderItem.objects.filter(product=product, order__user=user).exists()
+        or WishlistItem.objects.filter(product=product, user=user).exists()
+        or Review.objects.filter(product=product, user=user).exists()
+    )
+
+
 def product_detail(request, slug):
     product = get_object_or_404(
         Product.objects.with_average_rating().prefetch_related('category', 'images', 'options'), slug=slug,
     )
+    if not product.status and not may_open_hidden(request.user, product):
+        raise Http404
     review_form = ReviewForm()
     # Sold out? Units held by orders nobody paid for in time may be free again.
     if not product.in_stock and expire_unpaid_orders(product=product):

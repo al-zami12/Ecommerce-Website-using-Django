@@ -176,7 +176,8 @@ Checkout asks for a delivery address (a saved one can be picked, and a new one
 saved) and creates an order in the **pending** state. Each order line keeps a
 copy of the product's name, price and chosen options, so editing or hiding a
 product later never changes an order. Products that have been ordered can't be
-deleted, only hidden by unticking their status.
+deleted, only hidden by unticking their status. The page of a hidden product
+opens only for staff and for customers who ordered, reviewed or saved it.
 
 | Status | Set by |
 | --- | --- |

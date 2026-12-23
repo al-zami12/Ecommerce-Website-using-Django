@@ -3,9 +3,11 @@
 import pytest
 from django.urls import reverse
 
+from accounts.models import WishlistItem
 from cart.utils.cart import CART_SESSION_ID
-from orders.models import Order
+from orders.models import Order, OrderItem
 from orders.testdata import CHECKOUT_ADDRESS
+from shop.models import Review
 
 
 def add(client, product, quantity=1):
@@ -50,10 +52,47 @@ class TestHiddenProducts:
         assert response.url == reverse('cart:detail')
         assert not Order.objects.exists()
 
-    def test_hidden_product_page_has_no_add_to_cart(self, client, product):
+
+@pytest.mark.django_db
+class TestHiddenProductPage:
+    """Hidden may mean "not announced yet", so knowing the address is not enough."""
+
+    def test_strangers_cannot_open_it(self, client, other_user, product):
         hide(product)
+        assert client.get(product.get_absolute_url()).status_code == 404
 
-        page = client.get(product.get_absolute_url()).content.decode()
+        client.force_login(other_user)
+        assert client.get(product.get_absolute_url()).status_code == 404
 
-        assert 'no longer available' in page
-        assert reverse('cart:cart_add', args=[product.id]) not in page
+    def test_strangers_cannot_review_it(self, client, other_user, product):
+        hide(product)
+        client.force_login(other_user)
+
+        response = client.post(product.get_absolute_url(), {'rating': 1, 'comment': 'Leaked!'})
+
+        assert response.status_code == 404
+        assert not Review.objects.exists()
+
+    @pytest.mark.parametrize('link', ['order', 'wishlist', 'review'])
+    def test_customers_can_follow_their_own_links_to_it(self, client, user, product, link):
+        """My orders, Wishlist and My reviews all link to the product page."""
+        if link == 'order':
+            OrderItem.objects.create(order=Order.objects.create(user=user), product=product, price=product.price)
+        elif link == 'wishlist':
+            WishlistItem.objects.create(user=user, product=product)
+        else:
+            Review.objects.create(user=user, product=product, rating=5, comment='Good')
+        hide(product)
+        client.force_login(user)
+
+        page = client.get(product.get_absolute_url())
+
+        assert page.status_code == 200
+        assert 'no longer available' in page.content.decode()
+        assert reverse('cart:cart_add', args=[product.id]) not in page.content.decode()
+
+    def test_staff_can_preview_it(self, client, admin_user_account, product):
+        hide(product)
+        client.force_login(admin_user_account)
+
+        assert client.get(product.get_absolute_url()).status_code == 200
