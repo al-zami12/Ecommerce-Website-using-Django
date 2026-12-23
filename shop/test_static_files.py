@@ -12,10 +12,13 @@ def test_production_storage_hashes_and_compresses(monkeypatch):
     import importlib
 
     import django_online_shop.settings as shop_settings
-    monkeypatch.setenv('DEBUG', 'False')
     try:
-        reloaded = importlib.reload(shop_settings)
-        assert reloaded.STORAGES['staticfiles']['BACKEND'] == 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        with monkeypatch.context() as production:
+            production.setenv('DEBUG', 'False')
+            production.setenv('SECRET_KEY', 'long-enough-to-start-with-debug-off')
+            production.setenv('ALLOW_TEST_PAYMENTS', 'True')
+            reloaded = importlib.reload(shop_settings)
+            backend = reloaded.STORAGES['staticfiles']['BACKEND']
+        assert backend == 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     finally:
-        monkeypatch.delenv('DEBUG')
         importlib.reload(shop_settings)

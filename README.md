@@ -251,9 +251,9 @@ Copy `.env.example` to `.env` to override any of them:
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `SECRET_KEY` | insecure dev key | Required in production. |
+| `SECRET_KEY` | insecure dev key | Your own, at least 32 characters, once `DEBUG` is off. |
 | `DEBUG` | `True` | Turning this off also enables HSTS, SSL redirect and secure cookies. |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma separated. |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma separated. `*` is refused once `DEBUG` is off. |
 | `DATABASE_URL` | local SQLite file | e.g. `postgres://user:pass@host:5432/db`. |
 | `CURRENCY_CODE` / `CURRENCY_SYMBOL` | `BDT` / `৳` | What the gateway charges in, and what pages show. |
 | `EMAIL_URL` | print to console | e.g. `smtp+tls://user:pass@smtp.example.com:587`. |
@@ -268,6 +268,12 @@ Copy `.env.example` to `.env` to override any of them:
 | `PAYMENT_GATEWAY` | `orders.gateways.FakeGateway` | Dotted path to the gateway class. |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | empty | Only for `SslcommerzGateway`. |
 | `SSLCOMMERZ_SANDBOX` | `True` | `False` sends payments to the live gateway. |
+| `ALLOW_TEST_PAYMENTS` | `False` | With `DEBUG` off, allows the fake gateway and the sandbox. Demo sites only. |
+
+The defaults suit your own machine, not the internet, so with `DEBUG` off the
+shop **refuses to start** and says what to fix if the secret key is missing or
+public, every host is allowed, or payments are only pretend. gunicorn also
+refuses to run with `DEBUG` on.
 
 Before deploying, confirm the configuration with:
 
@@ -279,7 +285,15 @@ python manage.py check --deploy
 
 ### With Docker
 
-`docker compose up --build` starts the shop under gunicorn with a PostgreSQL
+First put these two lines in a `.env` file (`.env.example` says how to make the
+key). The second one allows the pretend payment page, for trying the shop out:
+
+```shell
+SECRET_KEY=your-own-long-random-key
+ALLOW_TEST_PAYMENTS=True
+```
+
+`docker compose up --build` then starts the shop under gunicorn with a PostgreSQL
 database, on http://localhost:8000/. The container migrates the database when
 it starts, and uploaded images live on a Docker volume. Then:
 
@@ -290,13 +304,14 @@ docker compose exec web python manage.py createsuperuser
 
 `docker-compose.yml` runs with `DEBUG` off but `SECURE_SSL=False`, so it works
 over plain http on your own machine. On a real server, set `SECRET_KEY`,
-`ALLOWED_HOSTS` and `POSTGRES_PASSWORD` in `.env`, and put it behind HTTPS.
+`ALLOWED_HOSTS`, `POSTGRES_PASSWORD`, `SECURE_SSL=True` and the payment settings
+in `.env`, leave `ALLOW_TEST_PAYMENTS` out, and put it behind HTTPS.
 
 ### On a server or a hosting platform
 
 1. Install `requirements.txt` (it includes gunicorn and the PostgreSQL driver).
-2. Set at least `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS` and
-   `DATABASE_URL`. If the host ends HTTPS for you (Render, Railway, nginx), also
+2. Set at least `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `DATABASE_URL`
+   and the [payment settings](#sslcommerz). If the host ends HTTPS for you (Render, Railway, nginx), also
    set `BEHIND_HTTPS_PROXY=True` and `CSRF_TRUSTED_ORIGINS`.
 3. On each deploy:
 

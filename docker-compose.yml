@@ -1,8 +1,8 @@
 # Local production-like stack: the shop on http://localhost:8000 and PostgreSQL.
 #   docker compose up --build
-#   docker compose exec web python manage.py seed_demo
 #   docker compose exec web python manage.py createsuperuser
-# Secrets come from .env (copy .env.example); the values below are defaults.
+# Put SECRET_KEY in .env first (.env.example says how to make one), and
+# ALLOW_TEST_PAYMENTS=True to try the shop with the pretend payment page.
 
 services:
   db:
@@ -25,11 +25,14 @@ services:
         required: false
     environment:
       DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD:-shop-local-only}@db:5432/shop
-      DEBUG: ${DEBUG:-False}
-      SECRET_KEY: ${SECRET_KEY:-change-me-local-docker-only}
+      # Always off here: gunicorn refuses to run with DEBUG on.
+      DEBUG: "False"
+      # No default on purpose: a key in this public file would protect nothing.
+      SECRET_KEY: "${SECRET_KEY:?Put a SECRET_KEY in .env first, see .env.example}"
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       # Plain http on localhost: no HTTPS redirect or secure-only cookies.
       SECURE_SSL: ${SECURE_SSL:-False}
+      ALLOW_TEST_PAYMENTS: ${ALLOW_TEST_PAYMENTS:-False}
       SERVE_MEDIA: "True"
       MEDIA_ROOT: /app/media
     ports:

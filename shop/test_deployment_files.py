@@ -26,6 +26,14 @@ def test_every_variable_compose_sets_is_read_by_settings():
         assert name in source, name
 
 
+def test_compose_has_no_built_in_secret_key_and_never_debugs():
+    """A default key would be public, and gunicorn must not run with DEBUG on."""
+    environment = compose()['services']['web']['environment']
+
+    assert environment['SECRET_KEY'].startswith('${SECRET_KEY:?')   # compose stops with a message when unset
+    assert environment['DEBUG'] == 'False'
+
+
 def test_the_image_serves_with_gunicorn_after_migrating():
     dockerfile = (ROOT / 'Dockerfile').read_text(encoding='utf-8')
 

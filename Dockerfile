@@ -14,8 +14,10 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-# collectstatic needs settings to import, not real secrets: a throwaway key is enough.
-RUN SECRET_KEY=build-only DEBUG=False python manage.py collectstatic --noinput
+# collectstatic needs settings that load, not real ones. These values exist only
+# for this line: the running container must be given its own.
+RUN SECRET_KEY=used-only-while-building-this-image DEBUG=False ALLOW_TEST_PAYMENTS=True \
+    python manage.py collectstatic --noinput
 
 RUN useradd --create-home shop && mkdir -p /app/media && chown -R shop /app/media
 USER shop

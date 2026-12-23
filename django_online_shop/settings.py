@@ -4,12 +4,15 @@ Django settings for django_online_shop project.
 Values that differ between machines (secret key, debug, hosts, database) are read
 from the environment. A .env file in the project root is loaded if present; see
 .env.example. The defaults below are development defaults, so `runserver` works
-on a fresh clone with no .env at all.
+on a fresh clone with no .env at all. With DEBUG off the unsafe ones are refused
+at the end of this file.
 """
 
 from pathlib import Path
 
 import environ
+
+from django_online_shop.production import refuse_if_unsafe
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -27,6 +30,7 @@ env = environ.Env(
     SSLCOMMERZ_STORE_ID=(str, ''),
     SSLCOMMERZ_STORE_PASSWORD=(str, ''),
     SSLCOMMERZ_SANDBOX=(bool, True),
+    ALLOW_TEST_PAYMENTS=(bool, False),
 )
 environ.Env.read_env(BASE_DIR / '.env')
 
@@ -188,6 +192,10 @@ SSLCOMMERZ_STORE_ID = env('SSLCOMMERZ_STORE_ID')
 SSLCOMMERZ_STORE_PASSWORD = env('SSLCOMMERZ_STORE_PASSWORD')
 SSLCOMMERZ_SANDBOX = env('SSLCOMMERZ_SANDBOX')
 
+# With DEBUG off, the pretend gateway and the SSLCOMMERZ sandbox are refused,
+# because both give goods away. A demo or staging site can opt in with this.
+ALLOW_TEST_PAYMENTS = env('ALLOW_TEST_PAYMENTS')
+
 # Logging
 # Everything goes to the console (stderr), which is what runserver, gunicorn,
 # Docker and most hosts collect. Payment events are logged by orders.services
@@ -242,3 +250,13 @@ if SECURE_SSL:
 if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
+
+    refuse_if_unsafe(
+        secret_key=SECRET_KEY,
+        allowed_hosts=ALLOWED_HOSTS,
+        payment_gateway=PAYMENT_GATEWAY,
+        store_id=SSLCOMMERZ_STORE_ID,
+        store_password=SSLCOMMERZ_STORE_PASSWORD,
+        sandbox=SSLCOMMERZ_SANDBOX,
+        allow_test_payments=ALLOW_TEST_PAYMENTS,
+    )
