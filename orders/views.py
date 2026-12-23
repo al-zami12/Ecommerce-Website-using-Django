@@ -22,7 +22,18 @@ from orders.forms import CheckoutForm, CouponForm
 from orders.gateways import FakeGateway, GatewayError, get_gateway
 from orders.invoices import render_invoice
 from orders.models import Coupon, Order, OrderItem, Payment
-from orders.services import Outcome, OutOfStock, confirm_free_order, confirm_payment, release_stock, reserve_stock
+from orders.services import (
+    MAX_UNPAID_ORDERS,
+    Outcome,
+    OutOfStock,
+    TooManyUnpaidOrders,
+    check_unpaid_orders,
+    confirm_free_order,
+    confirm_payment,
+    expire_unpaid_orders,
+    release_stock,
+    reserve_stock,
+)
 from shop.models import Product
 
 logger = logging.getLogger(__name__)
@@ -85,8 +96,10 @@ def order_create(request):
         return _render_checkout(request, form, lines, cart)
     address = {name: form.cleaned_data[name] for name in Order.SHIPPING_FIELDS}
 
+    expire_unpaid_orders()
     try:
         with transaction.atomic():
+            check_unpaid_orders(request.user)
             order = Order.objects.create(user=request.user, **address)
             OrderItem.objects.bulk_create([
                 OrderItem(
@@ -102,6 +115,10 @@ def order_create(request):
             reserve_stock(order)
             if form.cleaned_data['save_address']:
                 _save_address(request.user, address)
+    except TooManyUnpaidOrders:
+        messages.error(request, f'You already have {MAX_UNPAID_ORDERS} unpaid orders. Please pay for one or cancel it, '
+                                'then try again. Your cart is still here.', 'danger')
+        return redirect('accounts:orders')
     except OutOfStock as shortage:
         # The atomic block rolled the whole order back; the cart is untouched.
         product = Product.objects.get(pk=shortage.product.pk)

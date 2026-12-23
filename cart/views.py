@@ -5,6 +5,7 @@ from django.views.decorators.http import require_POST
 
 from cart.forms import Add2CartForm
 from cart.utils.cart import Cart, line_key
+from orders.services import expire_unpaid_orders
 from shop.models import Product
 
 
@@ -24,7 +25,11 @@ def _set_quantity(request, cart, product, wanted, options=None):
     checkout, which is why placing the order reserves the units again under a
     database guard.
     """
-    available = product.stock - cart.units_of(product, excluding_key=line_key(product, options))
+    others = cart.units_of(product, excluding_key=line_key(product, options))
+    # Short? Units held by orders nobody paid for in time may be free again.
+    if product.stock - others < wanted and expire_unpaid_orders(product=product):
+        product.refresh_from_db(fields=['stock'])
+    available = product.stock - others
     if available <= 0:
         messages.error(request, _('Sorry, %(name)s is out of stock.') % {'name': product.name}, 'danger')
         return False

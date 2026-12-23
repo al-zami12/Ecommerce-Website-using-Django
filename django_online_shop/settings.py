@@ -195,6 +195,9 @@ CURRENCY_SYMBOL = env('CURRENCY_SYMBOL')
 
 PAYMENT_GATEWAY = env('PAYMENT_GATEWAY')
 
+# How long an unpaid order may hold its stock before it is cancelled.
+UNPAID_ORDER_HOURS = env.int('UNPAID_ORDER_HOURS', default=2)
+
 # Used only when PAYMENT_GATEWAY is orders.gateways.SslcommerzGateway.
 SSLCOMMERZ_STORE_ID = env('SSLCOMMERZ_STORE_ID')
 SSLCOMMERZ_STORE_PASSWORD = env('SSLCOMMERZ_STORE_PASSWORD')

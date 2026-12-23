@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
@@ -80,6 +81,11 @@ class Order(models.Model):
     @property
     def is_pending(self):
         return self.status == self.Status.PENDING
+
+    @property
+    def pay_by(self):
+        """When an unpaid order gives its stock back: see orders.services.expire_unpaid_orders."""
+        return self.created + timedelta(hours=settings.UNPAID_ORDER_HOURS)
 
     def mark_paid(self):
         """Record payment. Callers hold a select_for_update lock on this row."""

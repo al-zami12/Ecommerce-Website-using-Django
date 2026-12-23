@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import WishlistItem
 from cart.forms import Add2CartForm
 from orders.models import Order, OrderItem
+from orders.services import expire_unpaid_orders
 from shop.forms import ReviewForm
 from shop.models import Category, Product, Review
 
@@ -66,6 +67,9 @@ def product_detail(request, slug):
         Product.objects.with_average_rating().prefetch_related('category', 'images', 'options'), slug=slug,
     )
     review_form = ReviewForm()
+    # Sold out? Units held by orders nobody paid for in time may be free again.
+    if not product.in_stock and expire_unpaid_orders(product=product):
+        product.refresh_from_db(fields=['stock'])
 
     if request.method == 'POST':
         if not request.user.is_authenticated:

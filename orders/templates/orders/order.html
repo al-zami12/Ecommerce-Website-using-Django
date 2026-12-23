@@ -111,6 +111,9 @@
                     {% elif order.status == 'cancelled' %}
                         <div class="alert alert-secondary mb-0 text-center">This order was cancelled.</div>
                     {% else %}
+                        <p class="small text-muted"><i class="fas fa-clock me-1"></i>Please pay before
+                            {{ order.pay_by|date:"g:i A, j M" }}. After that this order is cancelled and its items go
+                            back on sale.</p>
                         <div class="d-grid">
                             {% comment %}
                             POST: hitting this creates a payment attempt, and the amount

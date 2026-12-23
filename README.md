@@ -188,16 +188,22 @@ deleted, only hidden by unticking their status.
 **Stock** is counted per product and shown on the product page. Placing an
 order reserves the units with a single conditional database update, so two
 customers racing for the last unit can't both get it. Cancelling an order puts
-its units back. Unpaid orders that are abandoned are cancelled by:
+its units back.
+
+So that nobody can take a product off sale without paying, a customer can have 3
+unpaid orders at a time, and an unpaid order is cancelled after 2 hours
+(`UNPAID_ORDER_HOURS`; the order page shows the time). If its payment was
+started in the last hour it gets one hour more, in case the customer is still on
+the gateway's page. A shopper meeting a sold-out product triggers this for that
+product, and this command does it for all of them:
 
 ```shell
-python manage.py expire_orders            # unpaid for more than 24 hours
+python manage.py expire_orders            # unpaid for longer than UNPAID_ORDER_HOURS
 python manage.py expire_orders --hours 6
 ```
 
-Run it on a schedule (cron, a systemd timer or your host's scheduler). An order
-whose payment was started in the last hour is left alone, in case the customer
-is still on the gateway's page.
+Run it on a schedule (cron, a systemd timer or your host's scheduler), so stock
+shown in listings and on the dashboard stays right.
 
 ## Email
 
@@ -279,6 +285,7 @@ Copy `.env.example` to `.env` to override any of them:
 | `EMAIL_URL` | print to console | e.g. `smtp+tls://user:pass@smtp.example.com:587`. Must be set once `DEBUG` is off. |
 | `REQUIRE_CONFIRMED_EMAIL` | `True` | New customers confirm their email address before their first order. |
 | `DEFAULT_FROM_EMAIL` | `Online Shop <noreply@localhost>` | Sender of the shop's emails. |
+| `UNPAID_ORDER_HOURS` | `2` | How long an unpaid order holds its stock before it is cancelled. |
 | `TIME_ZONE` | `Asia/Dhaka` | Zone for dates shown to people; the database stores UTC. |
 | `LOG_LEVEL` | `INFO` | How much the shop's own code logs. |
 | `SERVE_MEDIA` | `False` | With `DEBUG` off, `True` makes Django serve product images. |

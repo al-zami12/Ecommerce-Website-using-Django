@@ -37,7 +37,7 @@ class TestExpireOrders:
 
     def test_leaves_recent_orders_alone(self, user, make_product):
         product = make_product('widget', stock=10)
-        recent = placed(user, product, hours_ago=2)
+        recent = placed(user, product, hours_ago=1)
 
         expire()
 
@@ -51,7 +51,7 @@ class TestExpireOrders:
         assert Order.objects.get(pk=order.pk).status == Order.Status.CANCELLED
 
     def test_skips_an_order_being_paid_right_now(self, user, make_product):
-        order = placed(user, make_product('widget', stock=10), hours_ago=30)
+        order = placed(user, make_product('widget', stock=10), hours_ago=2.5)
         Payment.objects.create(order=order, amount=1, token='in-progress')
 
         expire()
