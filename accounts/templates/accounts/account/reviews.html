@@ -17,7 +17,7 @@
         <div class="card-footer bg-white d-flex gap-2">
             <a href="{% url 'accounts:review_edit' review.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
             <form action="{% url 'accounts:review_delete' review.pk %}" method="post"
-                  onsubmit="return confirm('Delete this review?');">
+                  data-confirm="Delete this review?">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
             </form>

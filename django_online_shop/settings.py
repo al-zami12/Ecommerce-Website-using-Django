@@ -59,6 +59,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     # Serves collected static files (the admin's CSS and JS) with DEBUG off.
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'django_online_shop.middleware.BrowserProtectionMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     # Picks the language: the visitor's choice (a cookie), else their browser's.
     'django.middleware.locale.LocaleMiddleware',

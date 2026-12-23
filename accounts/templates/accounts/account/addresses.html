@@ -28,7 +28,7 @@
                         </form>
                     {% endif %}
                     <form action="{% url 'accounts:address_delete' address.pk %}" method="post" class="ms-auto"
-                          onsubmit="return confirm('Delete this address?');">
+                          data-confirm="Delete this address?">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                     </form>

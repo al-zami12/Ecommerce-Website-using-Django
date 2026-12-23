@@ -37,8 +37,7 @@
                                             {% if item.product.image %}
                                                 <img src="{{ item.product.image.url }}"
                                                      alt="{{ item.product.name }}"
-                                                     class="rounded me-3"
-                                                     style="width: 64px; height: 64px; object-fit: cover;">
+                                                     class="rounded me-3 photo-small">
                                             {% endif %}
                                             <div>
                                                 <h6 class="mb-0">{{ item.product.name }}</h6>
@@ -50,7 +49,7 @@
                                     <td>{{ item.price|money }}</td>
                                     <td>
                                         <form action="{% url 'cart:cart_update' item.product.id %}" method="post"
-                                              class="input-group input-group-sm" style="width: 140px;">
+                                              class="input-group input-group-sm quantity-form">
                                             {% csrf_token %}
                                             <input type="hidden" name="line" value="{{ item.key }}">
                                             <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="9"

@@ -33,13 +33,12 @@
             <div id="productGallery" class="carousel slide card shadow-sm" data-gallery-count="{{ gallery|length|add:1 }}">
                 <div class="carousel-inner">
                     <div class="carousel-item active">
-                        <img src="{{ product.image.url }}" class="d-block w-100" alt="{{ product.name }}"
-                             style="object-fit: cover; height: 400px;">
+                        <img src="{{ product.image.url }}" class="d-block w-100 photo-large" alt="{{ product.name }}">
                     </div>
                     {% for photo in gallery %}
                     <div class="carousel-item">
-                        <img src="{{ photo.image.url }}" class="d-block w-100" loading="lazy"
-                             alt="{{ photo.alt_text|default:product.name }}" style="object-fit: cover; height: 400px;">
+                        <img src="{{ photo.image.url }}" class="d-block w-100 photo-large" loading="lazy"
+                             alt="{{ photo.alt_text|default:product.name }}">
                     </div>
                     {% endfor %}
                 </div>
@@ -52,16 +51,15 @@
             </div>
             <div class="d-flex gap-2 mt-2 flex-wrap">
                 <button type="button" data-bs-target="#productGallery" data-bs-slide-to="0" class="btn p-0 border"
-                        aria-label="{% blocktranslate with number=1 %}Photo {{ number }}{% endblocktranslate %}"><img src="{{ product.image.url }}" alt="" width="64" height="64" style="object-fit: cover;"></button>
+                        aria-label="{% blocktranslate with number=1 %}Photo {{ number }}{% endblocktranslate %}"><img src="{{ product.image.url }}" alt="" width="64" height="64" class="photo-small"></button>
                 {% for photo in gallery %}
                 <button type="button" data-bs-target="#productGallery" data-bs-slide-to="{{ forloop.counter }}" class="btn p-0 border"
-                        aria-label="{% blocktranslate with number=forloop.counter|add:1 %}Photo {{ number }}{% endblocktranslate %}"><img src="{{ photo.image.url }}" alt="" width="64" height="64" style="object-fit: cover;" loading="lazy"></button>
+                        aria-label="{% blocktranslate with number=forloop.counter|add:1 %}Photo {{ number }}{% endblocktranslate %}"><img src="{{ photo.image.url }}" alt="" width="64" height="64" class="photo-small" loading="lazy"></button>
                 {% endfor %}
             </div>
             {% else %}
             <div class="card shadow-sm">
-                <img src="{{ product.image.url }}" class="card-img-top img-fluid" alt="{{ product.name }}"
-                    style="object-fit: cover; height: 400px;">
+                <img src="{{ product.image.url }}" class="card-img-top img-fluid photo-large" alt="{{ product.name }}">
             </div>
             {% endif %}
             {% endwith %}

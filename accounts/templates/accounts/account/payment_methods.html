@@ -32,7 +32,7 @@
                 </form>
             {% endif %}
             <form action="{% url 'accounts:payment_method_delete' method.pk %}" method="post"
-                  onsubmit="return confirm('Delete this payment method?');">
+                  data-confirm="Delete this payment method?">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
             </form>

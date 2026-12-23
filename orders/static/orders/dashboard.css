@@ -1,0 +1,41 @@
+/* Chart tokens: one series, so one hue. The site is light-only today; the
+   dark values are ready for Bootstrap's data-bs-theme="dark". */
+.viz-root {
+  --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --series-1: #257de0;
+}
+[data-bs-theme="dark"] .viz-root {
+  --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --series-1: #338ced;
+}
+.viz-root { color: var(--text-primary); }
+.kpi-value { font-size: 1.75rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-hero { font-size: 3rem; }
+.kpi-label { color: var(--text-secondary); font-size: .875rem; }
+.chart { display: grid; grid-template-columns: auto 1fr; gap: 0 .5rem; }
+.chart-ticks { display: flex; flex-direction: column; justify-content: space-between; height: 220px;
+               color: var(--text-secondary); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.chart-ticks span { transform: translateY(-50%); }
+.chart-ticks span:last-child { transform: translateY(0); }
+.chart-plot { position: relative; height: 220px; border-bottom: 1px solid var(--grid); }
+.chart-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+.chart-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+/* The slot is the hit target: the full column height, wider than the bar. */
+.bar-slot { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center;
+            outline: none; }
+.bar { width: 100%; max-width: 24px; background: var(--series-1); border-radius: 4px 4px 0 0; }
+.bar-slot:hover .bar, .bar-slot:focus-visible .bar { filter: brightness(.88); }
+.bar-slot:focus-visible { box-shadow: inset 0 0 0 2px var(--text-secondary); border-radius: 4px; }
+.bar-tip { display: none; position: absolute; left: 50%; transform: translateX(-50%);
+           z-index: 2; white-space: nowrap; background: var(--surface-1); color: var(--text-primary);
+           border: 1px solid var(--grid); border-radius: 6px; padding: .25rem .5rem; font-size: .75rem;
+           box-shadow: 0 2px 8px rgba(0,0,0,.12); pointer-events: none; }
+.bar-slot:hover .bar-tip, .bar-slot:focus-visible .bar-tip { display: block; }
+.chart-days { grid-column: 2; display: flex; gap: 2px; color: var(--text-secondary); font-size: .75rem; margin-top: .25rem; }
+.chart-days span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; }
+.muted { color: var(--text-secondary); }
+/* The four grid lines, from the top; the axis itself is .chart-plot's border. */
+.chart-grid:nth-child(1) { top: 0; }
+.chart-grid:nth-child(2) { top: 25%; }
+.chart-grid:nth-child(3) { top: 50%; }
+.chart-grid:nth-child(4) { top: 75%; }

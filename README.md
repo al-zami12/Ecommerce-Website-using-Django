@@ -18,6 +18,7 @@ are available in English and Bangla.
 * [Email](#email)
 * [Languages](#languages)
 * [Staff tools](#staff-tools)
+* [Security](#security)
 * [Running the tests](#running-the-tests)
 * [Configuration](#configuration)
 * [Deploying](#deploying)
@@ -246,6 +247,23 @@ Staff (users with `is_staff`) get two extra links in the navbar:
 Any paid order has a PDF invoice at `/orders/<id>/invoice.pdf`, linked from
 the order page and the customer's order list. Only the customer who placed the
 order, or staff, can open it.
+
+## Security
+
+* **Unsafe settings stop the shop from starting** once `DEBUG` is off:
+  see [Configuration](#configuration).
+* **Logins, reset emails, sign-ups, coupon codes and payment checks are
+  limited**, counted in the database: see [Customer accounts](#customer-accounts)
+  and [Behind a proxy](#behind-a-proxy).
+* **A Content-Security-Policy** (`django_online_shop/middleware.py`) lets pages run
+  only the shop's own scripts and the exact Bootstrap and Font Awesome files it
+  names. Inline scripts and styles don't work, so put them in
+  `shop/static/shop/shop.js` and `shop.css`. If you add another payment gateway,
+  add its address to `form-action` there, or Chrome will block the way to it.
+* **Account, cart and order pages are not stored** by the browser, so the back
+  button on a shared computer shows nothing after logging out.
+* **Payments are confirmed with SSLCOMMERZ**, never taken from what the browser
+  says: see [Payments](#payments).
 
 ## Running the tests
 

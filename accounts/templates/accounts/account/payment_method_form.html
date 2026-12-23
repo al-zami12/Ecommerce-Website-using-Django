@@ -9,7 +9,7 @@
     recognise the card or wallet later.</div>
 <div class="card shadow-sm">
     <div class="card-body">
-        <form method="post" novalidate>
+        <form method="post" novalidate data-payment-method-form>
             {% csrf_token %}
             {% include 'accounts/account/_form_fields.html' %}
             <button type="submit" class="btn btn-primary">Save payment method</button>
@@ -17,18 +17,4 @@
         </form>
     </div>
 </div>
-{% endblock %}
-
-{% block script %}
-<script>
-    // Brand and expiry only apply to cards: hide them for bKash, Nagad and Rocket.
-    (function () {
-        const kind = document.getElementById('id_kind');
-        const cardOnly = ['id_brand', 'id_exp_month', 'id_exp_year']
-            .map(id => document.getElementById(id).closest('.mb-3'));
-        const sync = () => cardOnly.forEach(el => el.hidden = kind.value !== 'card');
-        kind.addEventListener('change', sync);
-        sync();
-    })();
-</script>
 {% endblock %}

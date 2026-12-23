@@ -1,0 +1,12 @@
+/* The shop's own styles, on top of Bootstrap. In a file rather than in the pages
+   because the Content-Security-Policy (django_online_shop/middleware.py) blocks
+   inline styles. */
+
+.hover-shadow { transition: transform .3s ease, box-shadow .3s ease; }
+.hover-shadow:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15) !important; }
+
+.card-img-top { height: 200px; object-fit: cover; }
+.photo-large { height: 400px; object-fit: cover; }
+.photo-small { width: 64px; height: 64px; object-fit: cover; }
+.star-rating { font-size: .9rem; }
+.quantity-form { width: 140px; }
