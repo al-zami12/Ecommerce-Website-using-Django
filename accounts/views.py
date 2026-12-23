@@ -1,12 +1,27 @@
+import logging
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts import throttle
-from accounts.forms import UserLoginForm, UserRegistrationForm
+from accounts.client_ip import client_ip
+from accounts.forms import StyledPasswordResetForm, UserLoginForm, UserRegistrationForm
+from accounts.limits import Limit
+
+logger = logging.getLogger(__name__)
+
+HOUR = timedelta(hours=1)
+# The limits per address leave room for the many customers who can share one:
+# an office, or a mobile network.
+SIGN_UPS_PER_ADDRESS = Limit('sign-up', 20, HOUR)
+RESETS_PER_EMAIL = Limit('password-reset', 5, HOUR)
+RESETS_PER_ADDRESS = Limit('password-reset-address', 20, HOUR)
 
 
 def safe_redirect_target(request, default='shop:home'):
@@ -62,10 +77,35 @@ def register(request):
     if request.method == 'POST':
         form = UserRegistrationForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            login(request, user)
-            messages.success(request, 'Welcome! Your account is ready.', 'success')
-            return redirect('shop:home')
+            if SIGN_UPS_PER_ADDRESS.hit(client_ip(request)):
+                user = form.save()
+                login(request, user)
+                messages.success(request, 'Welcome! Your account is ready.', 'success')
+                return redirect('shop:home')
+            logger.warning('Sign-ups limited for %s.', client_ip(request))
+            messages.error(request, 'Too many new accounts were made from your network. Please try again in an hour.',
+                           'danger')
     else:
         form = UserRegistrationForm()
     return render(request, 'accounts/register.html', {'form': form})
+
+
+class PasswordResetView(auth_views.PasswordResetView):
+    """Email a link for choosing a new password, a limited number of times.
+
+    Over the limit nothing is sent, but the page that follows is the same one:
+    an error would tell a stranger something about the account.
+    """
+
+    template_name = 'accounts/reset/request.html'
+    email_template_name = 'accounts/reset/email.txt'
+    subject_template_name = 'accounts/reset/subject.txt'
+    form_class = StyledPasswordResetForm
+    success_url = reverse_lazy('accounts:password_reset_done')
+
+    def form_valid(self, form):
+        ip = client_ip(self.request)
+        if RESETS_PER_ADDRESS.hit(ip) and RESETS_PER_EMAIL.hit(form.cleaned_data['email'].lower()):
+            return super().form_valid(form)
+        logger.warning('Password reset emails limited for %s.', ip)
+        return redirect(self.get_success_url())

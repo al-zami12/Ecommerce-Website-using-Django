@@ -156,6 +156,10 @@ twenty from one address across any emails, logging in is locked for 15
 minutes. The admin's login page shares the same count. Counts are kept in the
 database, so they hold across every server process and survive a restart.
 
+Other things that could be repeated by the hundred have hourly limits too: 5
+reset emails to one person, 20 reset emails or 20 new accounts from one address,
+and 10 wrong coupon codes per customer.
+
 ## Orders and stock
 
 Checkout asks for a delivery address (a saved one can be picked, and a new one

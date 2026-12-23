@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -12,6 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.limits import Limit
 from accounts.models import Address
 from cart.utils.cart import Cart
 from orders.dashboard import sales_summary
@@ -23,6 +25,8 @@ from orders.services import Outcome, OutOfStock, confirm_free_order, confirm_pay
 from shop.models import Product
 
 logger = logging.getLogger(__name__)
+
+WRONG_COUPONS = Limit('coupon', 10, timedelta(hours=1))
 
 
 def _checkout_initial(request):
@@ -267,6 +271,12 @@ def coupon_apply(request, order_id):
         messages.error(request, 'Please enter a coupon code.', 'danger')
         return redirect('orders:detail', order.id)
 
+    # Counted before looking, and given back if the code is right.
+    if not WRONG_COUPONS.hit(request.user.pk):
+        logger.warning('Coupon codes limited for user %s.', request.user.pk)
+        messages.error(request, 'Too many wrong codes. Please try again in an hour.', 'danger')
+        return redirect('orders:detail', order.id)
+
     now = timezone.now()
     coupon = Coupon.objects.filter(
         code__iexact=form.cleaned_data['code'],
@@ -279,6 +289,7 @@ def coupon_apply(request, order_id):
         messages.error(request, 'This coupon does not exist or has expired.', 'danger')
         return redirect('orders:detail', order.id)
 
+    WRONG_COUPONS.give_back(request.user.pk)
     order.coupon = coupon
     order.discount = coupon.discount
     order.save(update_fields=['coupon', 'discount', 'updated'])
