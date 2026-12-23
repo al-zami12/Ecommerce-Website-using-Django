@@ -1,0 +1,10 @@
+Hello,
+
+Please confirm that this is your email address, for your account at Online Shop:
+
+{{ url }}
+
+The link works for one day. If you didn't ask for this, ignore this email and
+nothing will happen.
+
+Online Shop

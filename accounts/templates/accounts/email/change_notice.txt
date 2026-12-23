@@ -1,0 +1,16 @@
+{% autoescape off %}Hello {{ user.full_name }},
+
+Someone asked to change the email address of your Online Shop account to:
+
+{{ new_email }}
+
+If that was you, there is nothing to do here: open the link we sent to the new
+address to finish.
+
+If it was NOT you, someone knows your password. Choose a new one now, which also
+cancels this change:
+
+{{ reset_url }}
+
+Online Shop
+{% endautoescape %}

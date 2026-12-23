@@ -9,9 +9,9 @@ from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from accounts import throttle
+from accounts import email_confirmation, emails, throttle
 from accounts.client_ip import client_ip
-from accounts.forms import StyledPasswordResetForm, UserLoginForm, UserRegistrationForm
+from accounts.forms import StyledPasswordResetForm, StyledSetPasswordForm, UserLoginForm, UserRegistrationForm
 from accounts.limits import Limit
 
 logger = logging.getLogger(__name__)
@@ -22,6 +22,8 @@ HOUR = timedelta(hours=1)
 SIGN_UPS_PER_ADDRESS = Limit('sign-up', 20, HOUR)
 RESETS_PER_EMAIL = Limit('password-reset', 5, HOUR)
 RESETS_PER_ADDRESS = Limit('password-reset-address', 20, HOUR)
+CONFIRMATIONS_PER_USER = Limit('email-confirmation', 5, HOUR)
+TOO_MANY_CONFIRMATIONS = 'We have sent you several links already. Please try again in an hour.'
 
 
 def safe_redirect_target(request, default='shop:home'):
@@ -109,3 +111,42 @@ class PasswordResetView(auth_views.PasswordResetView):
             return super().form_valid(form)
         logger.warning('Password reset emails limited for %s.', ip)
         return redirect(self.get_success_url())
+
+
+class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
+    template_name = 'accounts/reset/confirm.html'
+    form_class = StyledSetPasswordForm
+    success_url = reverse_lazy('accounts:password_reset_complete')
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        emails.send_password_changed(form.user, reset_page_url(self.request))
+        return response
+
+
+def reset_page_url(request):
+    """The full address of "Forgot your password?", for emails."""
+    return request.build_absolute_uri(reverse('accounts:password_reset'))
+
+
+def send_confirmation(request, user, email):
+    """Email a link that, once used, makes `email` the user's address."""
+    url = reverse('accounts:email_confirm', args=[email_confirmation.make_token(user, email)])
+    emails.send_email_confirmation(email, request.build_absolute_uri(url))
+
+
+def email_confirm(request, token):
+    """Where that link leads. Works without logging in: it may be opened on another device.
+
+    Opening the page changes nothing, because mail scanners open every link in a
+    message. The address is confirmed by the button on it.
+    """
+    email = email_confirmation.address_in(token)
+    if request.method == 'POST' and email:
+        user = email_confirmation.confirm(token)
+        if user is not None:
+            logger.info('Account %s confirmed its email address.', user.pk)
+            messages.success(request, f'Thank you. {user.email} is confirmed.', 'success')
+            return redirect('accounts:profile')
+        email = None
+    return render(request, 'accounts/email_confirm.html', {'email': email})

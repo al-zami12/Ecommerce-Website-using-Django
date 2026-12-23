@@ -102,6 +102,9 @@ DATABASES = {
 AUTH_USER_MODEL = 'accounts.User'
 AUTHENTICATION_BACKENDS = ['accounts.backends.ThrottledBackend']
 
+# A reset link takes over an account, so it is good for an hour, not Django's three days.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'shop:home'
 LOGOUT_REDIRECT_URL = 'shop:home'

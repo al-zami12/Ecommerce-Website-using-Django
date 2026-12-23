@@ -1,8 +1,7 @@
 from django.contrib.auth import views as auth_views
-from django.urls import path, reverse_lazy
+from django.urls import path
 
 from accounts import account_views, views
-from accounts.forms import StyledSetPasswordForm
 
 app_name = "accounts"
 
@@ -16,11 +15,8 @@ urlpatterns = [
     path('password-reset/sent/', auth_views.PasswordResetDoneView.as_view(
         template_name='accounts/reset/sent.html',
     ), name='password_reset_done'),
-    path('password-reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
-        template_name='accounts/reset/confirm.html',
-        form_class=StyledSetPasswordForm,
-        success_url=reverse_lazy('accounts:password_reset_complete'),
-    ), name='password_reset_confirm'),
+    path('password-reset/<uidb64>/<token>/', views.PasswordResetConfirmView.as_view(),
+         name='password_reset_confirm'),
     path('password-reset/done/', auth_views.PasswordResetCompleteView.as_view(
         template_name='accounts/reset/complete.html',
     ), name='password_reset_complete'),
@@ -30,6 +26,8 @@ urlpatterns = [
     path('orders/', account_views.orders, name='orders'),
     path('profile/', account_views.profile, name='profile'),
     path('password/', account_views.password_change, name='password_change'),
+    path('email/', account_views.email_change, name='email_change'),
+    path('email/confirm/<str:token>/', views.email_confirm, name='email_confirm'),
 
     path('addresses/', account_views.addresses, name='addresses'),
     path('addresses/add/', account_views.address_add, name='address_add'),

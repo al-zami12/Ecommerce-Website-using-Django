@@ -1,0 +1,19 @@
+{% extends 'accounts/reset/_card.html' %}
+
+{% block title %}Confirm your email address | Online Shop{% endblock %}
+
+{% block card %}
+{% if email %}
+    <h1 class="h4 mb-3">Confirm your email address</h1>
+    <p>Is <strong class="text-break">{{ email }}</strong> your address?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary w-100">Yes, confirm it</button>
+    </form>
+{% else %}
+    <h1 class="h4 mb-3">This link no longer works</h1>
+    <p>It was already used, it has expired, or your email address or password changed since it was sent. You can
+        ask for a new one from your account.</p>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-primary">Go to my account</a>
+{% endif %}
+{% endblock %}

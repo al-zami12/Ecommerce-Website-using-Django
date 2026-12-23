@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django import forms
 from django.contrib.admin.forms import AdminAuthenticationForm
@@ -12,7 +12,10 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from accounts import throttle
+from accounts.limits import Limit
 from accounts.models import Address, PaymentMethod, User
+
+CURRENT_PASSWORD = Limit('current-password', 5, timedelta(minutes=15))
 
 
 class UserCreationForm(forms.ModelForm):
@@ -121,21 +124,62 @@ class ProfileForm(forms.ModelForm):
     """The details a customer may change about themselves.
 
     `is_admin` and `is_active` are deliberately absent, so posting them does nothing.
+    So is `email`, which decides who can reset the password: see EmailChangeForm.
     """
 
     class Meta:
         model = User
-        fields = ('full_name', 'email', 'phone_number')
+        fields = ('full_name', 'phone_number')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         add_bootstrap_classes(self)
+
+
+def check_current_password(user, password):
+    """Raise ValidationError unless `password` is the user's own. Guesses are limited."""
+    if not CURRENT_PASSWORD.hit(user.pk):
+        raise ValidationError('Too many wrong passwords. Please wait 15 minutes.', code='locked')
+    if not user.check_password(password):
+        raise ValidationError('That is not your current password.', code='password_incorrect')
+    CURRENT_PASSWORD.forget(user.pk)
 
 
 class StyledPasswordChangeForm(PasswordChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         add_bootstrap_classes(self)
+
+    def clean_old_password(self):
+        password = self.cleaned_data['old_password']
+        check_current_password(self.user, password)
+        return password
+
+
+class EmailChangeForm(forms.Form):
+    """A new email address, and the password to prove it is the owner asking."""
+
+    new_email = forms.EmailField(label='New email address', max_length=100)
+    current_password = forms.CharField(label='Your password', strip=False, widget=forms.PasswordInput(
+        attrs={'autocomplete': 'current-password'}))
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        add_bootstrap_classes(self)
+
+    def clean_new_email(self):
+        email = self.cleaned_data['new_email'].lower()
+        if email == self.user.email:
+            raise ValidationError('That is already your email address.')
+        if User.objects.filter(email=email).exists():
+            raise ValidationError('Another account uses that address.')
+        return email
+
+    def clean_current_password(self):
+        password = self.cleaned_data['current_password']
+        check_current_password(self.user, password)
+        return password
 
 
 class StyledPasswordResetForm(PasswordResetForm):

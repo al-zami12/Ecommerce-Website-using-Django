@@ -11,15 +11,23 @@ from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts import emails
 from accounts.forms import (
     AddressForm,
+    EmailChangeForm,
     PaymentMethodForm,
     ProfileForm,
     StyledPasswordChangeForm,
     add_bootstrap_classes,
 )
 from accounts.models import Address, PaymentMethod, WishlistItem
-from accounts.views import safe_redirect_target
+from accounts.views import (
+    CONFIRMATIONS_PER_USER,
+    TOO_MANY_CONFIRMATIONS,
+    reset_page_url,
+    safe_redirect_target,
+    send_confirmation,
+)
 from cart.forms import Add2CartForm
 from orders.models import Order, OrderItem
 from shop.forms import ReviewForm
@@ -76,9 +84,27 @@ def password_change(request):
         # Changing the password invalidates every session's hash; refresh this
         # one so the customer is not logged out by their own change.
         update_session_auth_hash(request, user)
+        emails.send_password_changed(user, reset_page_url(request))
         messages.success(request, 'Your password was changed.', 'success')
         return redirect('accounts:profile')
     return render(request, 'accounts/account/password.html', {'section': 'profile', 'form': form})
+
+
+@login_required
+def email_change(request):
+    """Ask for a new email address. It takes effect when the link sent to it is used."""
+    form = EmailChangeForm(request.user, request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        new_email = form.cleaned_data['new_email']
+        if not CONFIRMATIONS_PER_USER.hit(request.user.pk):
+            messages.error(request, TOO_MANY_CONFIRMATIONS, 'danger')
+            return redirect('accounts:profile')
+        send_confirmation(request, request.user, new_email)
+        emails.send_email_change_notice(request.user, new_email, reset_page_url(request))
+        messages.success(request, f'Almost done: open the link we sent to {new_email}. '
+                                  'Until then your address stays as it is.', 'success')
+        return redirect('accounts:profile')
+    return render(request, 'accounts/account/email.html', {'section': 'profile', 'form': form})
 
 
 # ---------------------------------------------------------------------------

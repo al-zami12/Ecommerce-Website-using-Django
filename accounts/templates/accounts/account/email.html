@@ -1,0 +1,19 @@
+{% extends 'accounts/account/_layout.html' %}
+
+{% block page_title %}Change email address{% endblock %}
+
+{% block account_content %}
+<h2 class="h3 mb-4">Change email address</h2>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p class="text-muted">You log in with <strong class="text-break">{{ request.user.email }}</strong> today. We'll
+            send a link to the new address, and it replaces this one once you open it.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include 'accounts/account/_form_fields.html' %}
+            <button type="submit" class="btn btn-primary">Send the link</button>
+            <a href="{% url 'accounts:profile' %}" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

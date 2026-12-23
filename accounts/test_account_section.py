@@ -131,26 +131,18 @@ class TestOverviewAndOrders:
 # --------------------------------------------------------------------- profile and password
 
 class TestProfile:
-    def test_updates_name_email_and_phone(self, logged_in, user):
+    # The email address has its own page: see test_email_change.py.
+    def test_updates_name_and_phone(self, logged_in, user):
         response = logged_in.post(reverse('accounts:profile'), {
-            'full_name': 'New Name', 'email': 'new@example.com', 'phone_number': '01999999999',
+            'full_name': 'New Name', 'phone_number': '01999999999',
         })
         assert response.status_code == 302
         user.refresh_from_db()
-        assert (user.full_name, user.email, user.phone_number) == ('New Name', 'new@example.com', '01999999999')
-
-    def test_taken_email_is_a_form_error(self, logged_in, user, other_user):
-        response = logged_in.post(reverse('accounts:profile'), {
-            'full_name': 'X', 'email': other_user.email, 'phone_number': '1',
-        })
-        assert response.status_code == 200
-        assert 'email' in response.context['form'].errors
-        user.refresh_from_db()
-        assert user.email == 'buyer@example.com'
+        assert (user.full_name, user.phone_number) == ('New Name', '01999999999')
 
     def test_cannot_promote_yourself_to_admin(self, logged_in, user):
         logged_in.post(reverse('accounts:profile'), {
-            'full_name': 'X', 'email': user.email, 'phone_number': '1', 'is_admin': 'on',
+            'full_name': 'X', 'phone_number': '1', 'is_admin': 'on',
         })
         user.refresh_from_db()
         assert user.is_admin is False

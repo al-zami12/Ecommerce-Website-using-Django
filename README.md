@@ -138,7 +138,7 @@ Logged-in customers get a **My Account** menu in the navbar, leading to
 | Addresses | Saved delivery addresses, one marked as default |
 | Payment methods | Saved cards and bKash / Nagad / Rocket wallets, one default |
 | My reviews | Every review the customer wrote, editable and deletable |
-| Personal details | Name, email, phone, and a password change page |
+| Personal details | Name and phone, and pages for changing the email address and password |
 
 A saved payment method stores **only the last four digits**, the card brand and
 the expiry: enough for a customer to recognise it, never enough to charge it.
@@ -155,6 +155,10 @@ the login page. After five wrong passwords for one email from one address, or
 twenty from one address across any emails, logging in is locked for 15
 minutes. The admin's login page shares the same count. Counts are kept in the
 database, so they hold across every server process and survive a restart.
+
+The email address decides who can reset the password, so changing it takes the
+current password and a link sent to the new address, and the old address is
+told. The owner is also emailed whenever the password changes.
 
 Other things that could be repeated by the hundred have hourly limits too: 5
 reset emails to one person, 20 reset emails or 20 new accounts from one address,
@@ -202,7 +206,9 @@ DEFAULT_FROM_EMAIL=Online Shop <shop@example.com>
 
 The shop sends:
 
-* a password reset link, when asked for
+* a password reset link, when asked for, which works for an hour
+* a notice when an account's password or email address is changed
+* a link to confirm a new email address
 * a receipt, when an order is paid (or a free order is confirmed)
 * a shipping notice, when staff mark an order shipped
 
