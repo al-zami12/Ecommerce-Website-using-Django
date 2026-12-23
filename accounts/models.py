@@ -4,11 +4,12 @@ from django.contrib.auth.models import AbstractBaseUser
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models, transaction
 
+from accounts.fields import LowercaseEmailField
 from accounts.managers import MyUserManager
 
 
 class User(AbstractBaseUser):
-    email = models.EmailField(max_length=100, unique=True)
+    email = LowercaseEmailField(max_length=100, unique=True)
     full_name = models.CharField(max_length=100)
     phone_number = models.CharField(max_length=100)
     is_admin = models.BooleanField(default=False)
