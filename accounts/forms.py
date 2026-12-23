@@ -1,6 +1,7 @@
 from datetime import date
 
 from django import forms
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import (
     PasswordChangeForm,
     PasswordResetForm,
@@ -10,6 +11,7 @@ from django.contrib.auth.forms import (
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from accounts import throttle
 from accounts.models import Address, PaymentMethod, User
 
 
@@ -63,6 +65,15 @@ class UserChangeForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ('email', 'password', 'full_name', 'phone_number', 'is_active', 'is_admin')
+
+
+class AdminLoginForm(AdminAuthenticationForm):
+    """The admin's own login form, able to say that the account is locked."""
+
+    def get_invalid_login_error(self):
+        if throttle.is_locked(self.request, self.cleaned_data.get('username', '')):
+            return ValidationError(throttle.LOCKED_MESSAGE, code='locked')
+        return super().get_invalid_login_error()
 
 
 class UserLoginForm(forms.Form):

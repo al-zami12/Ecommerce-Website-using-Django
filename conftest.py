@@ -12,7 +12,7 @@ PASSWORD = 'sturdy-test-passphrase-42'
 
 @pytest.fixture(autouse=True)
 def clear_cache():
-    """Login-failure counts live in the cache; never let one test's count leak into the next."""
+    """The sitemap is cached; never let one test's copy leak into the next."""
     from django.core.cache import cache
     cache.clear()
     yield

@@ -1,41 +1,44 @@
-"""Slow down password guessing on the login form.
+"""Slow down password guessing, on every login page.
 
-After MAX_FAILURES wrong passwords for one email from one IP address, or
-MAX_IP_FAILURES from one IP address across any emails, that pair (or address)
-must wait LOCKOUT_SECONDS before trying again. A correct password resets the
-email's count. Counts live in Django's cache: with several server processes,
-point CACHES at a shared cache (Redis, Memcached or the database) so they agree.
+After MAX_FAILURES wrong passwords for one email from one address, or
+MAX_IP_FAILURES from one address across any emails, further attempts are refused
+until LOCKOUT has passed since the first of them. A correct password clears the
+email's count. accounts.backends applies this wherever a password is checked.
 """
 
-from django.core.cache import cache
+from datetime import timedelta
+
+from accounts.client_ip import client_ip
+from accounts.limits import Limit
 
 MAX_FAILURES = 5
 MAX_IP_FAILURES = 20
-LOCKOUT_SECONDS = 15 * 60
+LOCKOUT = timedelta(minutes=15)
+LOCKED_MESSAGE = 'Too many failed attempts. Please wait 15 minutes, or reset your password.'
+
+PER_EMAIL = Limit('login', MAX_FAILURES, LOCKOUT)
+PER_ADDRESS = Limit('login-address', MAX_IP_FAILURES, LOCKOUT)
 
 
-def _ip(request):
-    return request.META.get('REMOTE_ADDR', 'unknown')
+def _email(email):
+    return email.strip().lower()
 
 
-def _keys(request, email):
-    ip = _ip(request)
-    return f'login-fail:{email.strip().lower()}:{ip}', f'login-fail-ip:{ip}'
+def start_attempt(request, email):
+    """Count a login attempt. False if it must be refused without checking the password."""
+    ip = client_ip(request)
+    # In this order, so someone locked out of one account who keeps trying does
+    # not also use up the count they share with everyone else at their address.
+    return PER_EMAIL.hit(_email(email), ip) and PER_ADDRESS.hit(ip)
+
+
+def succeeded(request, email):
+    """The password was right, so this was not a failure after all."""
+    ip = client_ip(request)
+    PER_EMAIL.forget(_email(email), ip)
+    PER_ADDRESS.give_back(ip)
 
 
 def is_locked(request, email):
-    pair, ip = _keys(request, email)
-    return cache.get(pair, 0) >= MAX_FAILURES or cache.get(ip, 0) >= MAX_IP_FAILURES
-
-
-def record_failure(request, email):
-    for key in _keys(request, email):
-        cache.add(key, 0, LOCKOUT_SECONDS)
-        try:
-            cache.incr(key)
-        except ValueError:   # expired between add and incr
-            cache.set(key, 1, LOCKOUT_SECONDS)
-
-
-def reset(request, email):
-    cache.delete(_keys(request, email)[0])
+    ip = client_ip(request)
+    return PER_EMAIL.used_up(_email(email), ip) or PER_ADDRESS.used_up(ip)

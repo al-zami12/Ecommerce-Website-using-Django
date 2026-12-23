@@ -172,6 +172,17 @@ class PaymentMethod(DefaultPerUser):
         return (today.year, today.month) > (self.exp_year, self.exp_month)
 
 
+class AttemptCount(models.Model):
+    """How often something limited was tried. Written and read by accounts.limits."""
+
+    key = models.CharField(max_length=64, primary_key=True, help_text='A hash of what is limited and for whom.')
+    count = models.PositiveIntegerField(default=0)
+    expires = models.DateTimeField(db_index=True)
+
+    def __str__(self):
+        return f'{self.key[:8]}: {self.count} until {self.expires}'
+
+
 class WishlistItem(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='wishlist_items')
     product = models.ForeignKey('shop.Product', on_delete=models.CASCADE, related_name='wishlisted_by')

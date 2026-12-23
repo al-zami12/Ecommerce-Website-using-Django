@@ -153,7 +153,8 @@ the logged-in user, so another customer's id returns a 404. The design is in
 Forgotten passwords are reset by email from the "Forgot your password?" link on
 the login page. After five wrong passwords for one email from one address, or
 twenty from one address across any emails, logging in is locked for 15
-minutes.
+minutes. The admin's login page shares the same count. Counts are kept in the
+database, so they hold across every server process and survive a restart.
 
 ## Orders and stock
 
@@ -268,6 +269,7 @@ Copy `.env.example` to `.env` to override any of them:
 | `MEDIA_ROOT` | `media/` in the project | Where uploaded images are stored. |
 | `SECURE_SSL` | on when `DEBUG` is off | HTTPS redirect, HSTS and secure cookies. |
 | `BEHIND_HTTPS_PROXY` | `False` | Trust `X-Forwarded-Proto` from a proxy that ends HTTPS. |
+| `CLIENT_IP_HEADER` | `X-Forwarded-For` behind a proxy, else empty | The header your host puts the visitor's address in. See [below](#behind-a-proxy). |
 | `CSRF_TRUSTED_ORIGINS` | empty | e.g. `https://shop.example.com`. |
 | `PAYMENT_GATEWAY` | `orders.gateways.FakeGateway` | Dotted path to the gateway class. |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | empty | Only for `SslcommerzGateway`. |
@@ -331,6 +333,25 @@ WhiteNoise serves the static files (CSS and JavaScript). Product images are
 served by Django when `SERVE_MEDIA=True`, which suits a single small server;
 with more traffic, let nginx or cloud storage serve `MEDIA_ROOT`. Logs go to
 the console, where gunicorn, Docker and hosting platforms collect them.
+
+### Behind a proxy
+
+Most hosts put a proxy in front of the shop, so every connection comes from the
+proxy's address. The login limits count per visitor, so they need the visitor's
+own address, which the proxy passes on in a header. `CLIENT_IP_HEADER` names it:
+
+| Host | Value |
+| --- | --- |
+| Railway | `X-Real-IP` |
+| Render | `CF-Connecting-IP` (Render doesn't document this, so do the check below) |
+| Cloudflare in front of your site | `CF-Connecting-IP` |
+| nginx or another single proxy | `X-Forwarded-For` (used when `BEHIND_HTTPS_PROXY=True`) |
+
+Name only a header your host sets itself, since visitors can send made-up ones.
+**Check it once after deploying:** log in with a wrong password, then look in the
+log for `Failed login for ... from ...`. It should show your own public address.
+If it shows the same address for everyone, one stranger's wrong guesses can lock
+out all your customers.
 
 ## Payments
 

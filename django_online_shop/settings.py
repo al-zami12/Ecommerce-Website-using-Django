@@ -100,6 +100,7 @@ DATABASES = {
 # https://docs.djangoproject.com/en/5.2/topics/auth/customizing/
 
 AUTH_USER_MODEL = 'accounts.User'
+AUTHENTICATION_BACKENDS = ['accounts.backends.ThrottledBackend']
 
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'shop:home'
@@ -233,8 +234,13 @@ SECURE_SSL = env.bool('SECURE_SSL', default=not DEBUG)
 
 # Hosts that end HTTPS at a proxy (Render, Railway, nginx...) forward plain
 # http and say so in X-Forwarded-Proto; trust that header only behind one.
-if env.bool('BEHIND_HTTPS_PROXY', default=False):
+BEHIND_HTTPS_PROXY = env.bool('BEHIND_HTTPS_PROXY', default=False)
+if BEHIND_HTTPS_PROXY:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# The header in which that proxy passes on the visitor's address, which the
+# login limits count by (accounts/client_ip.py). It must be one your host sets.
+CLIENT_IP_HEADER = env.str('CLIENT_IP_HEADER', default='X-Forwarded-For' if BEHIND_HTTPS_PROXY else '')
 
 # Full origins allowed to POST forms, e.g. https://shop.example.com
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
