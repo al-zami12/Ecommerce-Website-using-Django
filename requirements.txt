@@ -1,4 +1,7 @@
 Django==5.2.20
+# Django's own requirement, listed so that Dependabot watches it: versions
+# before 0.6.1 have known security problems.
+sqlparse==0.6.1
 Pillow==13.0.0
 sorl-thumbnail==13.5.0
 django-environ==0.14.0
