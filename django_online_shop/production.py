@@ -17,7 +17,7 @@ MIN_KEY_LENGTH = 32
 
 
 def configuration_problems(*, secret_key, allowed_hosts, payment_gateway, store_id, store_password, sandbox,
-                           allow_test_payments):
+                           allow_test_payments, email_chosen):
     """What is unsafe about these settings for a public site, one sentence each."""
     problems = []
     if len(secret_key) < MIN_KEY_LENGTH or secret_key.startswith('django-insecure'):
@@ -39,6 +39,11 @@ def configuration_problems(*, secret_key, allowed_hosts, payment_gateway, store_
                 'Set it to False, or set ALLOW_TEST_PAYMENTS=True on a site that sells nothing.')
     if payment_gateway == SSLCOMMERZ_GATEWAY and not (store_id and store_password):
         problems.append('SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD are needed to take payments.')
+    if not email_chosen:
+        problems.append(
+            'EMAIL_URL is not set, so emails would only be printed in the log: customers could not confirm their '
+            'address, and anyone reading the log could use their password reset links. '
+            'Set it to your mail server, or to consolemail:// if printing them is what you want.')
     return problems
 
 

@@ -13,6 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.decorators import confirmed_email_required
 from accounts.limits import Limit
 from accounts.models import Address
 from cart.utils.cart import Cart
@@ -49,6 +50,7 @@ def _render_checkout(request, form, lines, cart, chosen=None):
 
 
 @login_required
+@confirmed_email_required
 def checkout(request):
     """Step between the cart and the order: where should it be delivered?"""
     cart = Cart(request)
@@ -61,6 +63,7 @@ def checkout(request):
 
 
 @login_required
+@confirmed_email_required
 @require_POST
 def order_create(request):
     """Turn the session cart and the checkout form into an order.

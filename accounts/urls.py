@@ -27,6 +27,7 @@ urlpatterns = [
     path('profile/', account_views.profile, name='profile'),
     path('password/', account_views.password_change, name='password_change'),
     path('email/', account_views.email_change, name='email_change'),
+    path('email/resend/', account_views.email_resend, name='email_resend'),
     path('email/confirm/<str:token>/', views.email_confirm, name='email_confirm'),
 
     path('addresses/', account_views.addresses, name='addresses'),

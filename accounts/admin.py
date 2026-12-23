@@ -15,7 +15,7 @@ class UserAdmin(BaseUserAdmin):
     list_filter = ('is_admin',)
     fieldsets = (
         ('Main', {'fields': ('full_name', 'email', 'phone_number', 'password')}),
-        ('Personal info', {'fields': ('is_active',)}),
+        ('Personal info', {'fields': ('email_confirmed', 'is_active')}),
         ('Permissions', {'fields': ('is_admin',)}),
     )
     add_fieldsets = (

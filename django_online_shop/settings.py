@@ -178,6 +178,10 @@ vars().update(EMAIL_CONFIG)
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
+# New customers open a link sent to their email address before their first
+# order, so accounts cannot be made with addresses that are not theirs.
+REQUIRE_CONFIRMED_EMAIL = env.bool('REQUIRE_CONFIRMED_EMAIL', default=True)
+
 # Currency
 # One currency for the whole shop: CURRENCY_SYMBOL is what templates show (through
 # the `money` filter) and CURRENCY_CODE is what the payment gateway charges in.
@@ -268,4 +272,5 @@ if not DEBUG:
         store_password=SSLCOMMERZ_STORE_PASSWORD,
         sandbox=SSLCOMMERZ_SANDBOX,
         allow_test_payments=ALLOW_TEST_PAYMENTS,
+        email_chosen='EMAIL_URL' in env,
     )

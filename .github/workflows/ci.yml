@@ -49,6 +49,7 @@ jobs:
           DEBUG: "False"
           ALLOWED_HOSTS: shop.example.com
           ALLOW_TEST_PAYMENTS: "True"
+          EMAIL_URL: consolemail://
         # A fresh random key each run: check --deploy rejects weak ones.
         run: |
           export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
@@ -59,6 +60,7 @@ jobs:
           DEBUG: "False"
           SECRET_KEY: used-only-by-this-ci-step-collectstatic
           ALLOW_TEST_PAYMENTS: "True"
+          EMAIL_URL: consolemail://
         run: python manage.py collectstatic --noinput
 
       - name: Tests

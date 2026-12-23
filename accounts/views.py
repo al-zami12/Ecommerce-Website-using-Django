@@ -13,6 +13,7 @@ from accounts import email_confirmation, emails, throttle
 from accounts.client_ip import client_ip
 from accounts.forms import StyledPasswordResetForm, StyledSetPasswordForm, UserLoginForm, UserRegistrationForm
 from accounts.limits import Limit
+from cart.utils.cart import CART_SESSION_ID
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +83,9 @@ def register(request):
             if SIGN_UPS_PER_ADDRESS.hit(client_ip(request)):
                 user = form.save()
                 login(request, user)
-                messages.success(request, 'Welcome! Your account is ready.', 'success')
+                send_confirmation(request, user, user.email)
+                messages.success(request, 'Welcome! Your account is ready. We sent a link to '
+                                          f'{user.email}: open it before your first order.', 'success')
                 return redirect('shop:home')
             logger.warning('Sign-ups limited for %s.', client_ip(request))
             messages.error(request, 'Too many new accounts were made from your network. Please try again in an hour.',
@@ -120,6 +123,9 @@ class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        # They read the link at this address, which is what confirming it means.
+        form.user.email_confirmed = True
+        form.user.save(update_fields=['email_confirmed'])
         emails.send_password_changed(form.user, reset_page_url(self.request))
         return response
 
@@ -147,6 +153,6 @@ def email_confirm(request, token):
         if user is not None:
             logger.info('Account %s confirmed its email address.', user.pk)
             messages.success(request, f'Thank you. {user.email} is confirmed.', 'success')
-            return redirect('accounts:profile')
+            return redirect('cart:detail' if request.session.get(CART_SESSION_ID) else 'accounts:profile')
         email = None
     return render(request, 'accounts/email_confirm.html', {'email': email})

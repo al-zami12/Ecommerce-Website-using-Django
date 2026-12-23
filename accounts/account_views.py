@@ -107,6 +107,20 @@ def email_change(request):
     return render(request, 'accounts/account/email.html', {'section': 'profile', 'form': form})
 
 
+@login_required
+@require_POST
+def email_resend(request):
+    """Send the sign-up link again."""
+    if request.user.email_confirmed:
+        messages.info(request, 'Your email address is already confirmed.', 'info')
+    elif not CONFIRMATIONS_PER_USER.hit(request.user.pk):
+        messages.error(request, TOO_MANY_CONFIRMATIONS, 'danger')
+    else:
+        send_confirmation(request, request.user, request.user.email)
+        messages.success(request, f'We sent a new link to {request.user.email}.', 'success')
+    return redirect('accounts:profile')
+
+
 # ---------------------------------------------------------------------------
 # Addresses and payment methods share one shape: list, add, edit, delete,
 # make default. These helpers hold that shape; the views below name the parts.

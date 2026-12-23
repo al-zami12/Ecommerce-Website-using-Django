@@ -46,12 +46,12 @@ def password():
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user('buyer@example.com', 'Buyer One', '0000000001', PASSWORD)
+    return User.objects.create_user('buyer@example.com', 'Buyer One', '0000000001', PASSWORD, email_confirmed=True)
 
 
 @pytest.fixture
 def other_user(db):
-    return User.objects.create_user('other@example.com', 'Buyer Two', '0000000002', PASSWORD)
+    return User.objects.create_user('other@example.com', 'Buyer Two', '0000000002', PASSWORD, email_confirmed=True)
 
 
 @pytest.fixture

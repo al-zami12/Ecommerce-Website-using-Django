@@ -14,6 +14,8 @@ class User(AbstractBaseUser):
     phone_number = models.CharField(max_length=100)
     is_admin = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    email_confirmed = models.BooleanField(
+        default=False, help_text='They opened a link sent to this address. Needed before a first order.')
 
     objects = MyUserManager()
 

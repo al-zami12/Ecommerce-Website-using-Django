@@ -67,7 +67,7 @@ class UserChangeForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ('email', 'password', 'full_name', 'phone_number', 'is_active', 'is_admin')
+        fields = ('email', 'password', 'full_name', 'phone_number', 'email_confirmed', 'is_active', 'is_admin')
 
 
 class AdminLoginForm(AdminAuthenticationForm):

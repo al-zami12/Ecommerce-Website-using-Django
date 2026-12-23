@@ -17,7 +17,7 @@ COPY . .
 # collectstatic needs settings that load, not real ones. These values exist only
 # for this line: the running container must be given its own.
 RUN SECRET_KEY=used-only-while-building-this-image DEBUG=False ALLOW_TEST_PAYMENTS=True \
-    python manage.py collectstatic --noinput
+    EMAIL_URL=consolemail:// python manage.py collectstatic --noinput
 
 RUN useradd --create-home shop && mkdir -p /app/media && chown -R shop /app/media
 USER shop

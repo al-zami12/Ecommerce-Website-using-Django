@@ -15,7 +15,7 @@ SAFE = {
     'allowed_hosts': ['shop.example.com'],
     'payment_gateway': 'orders.gateways.SslcommerzGateway',
     'store_id': 'shop', 'store_password': 'secret', 'sandbox': False,
-    'allow_test_payments': False,
+    'allow_test_payments': False, 'email_chosen': True,
 }
 
 
@@ -50,6 +50,10 @@ class TestConfigurationProblems:
     def test_missing_sslcommerz_credentials(self):
         assert 'SSLCOMMERZ_STORE_ID' in problems(store_id='', store_password='')
 
+    def test_emails_that_only_go_to_the_log(self):
+        """Nobody could confirm an address, and reset links would sit in the log."""
+        assert 'EMAIL_URL' in problems(email_chosen=False)
+
     @pytest.mark.parametrize('change', [{'payment_gateway': 'orders.gateways.FakeGateway'}, {'sandbox': True}])
     def test_test_payments_can_be_allowed_on_purpose(self, change):
         assert problems(allow_test_payments=True, **change) == ''
@@ -79,6 +83,7 @@ class TestStartingUp:
     def test_a_safe_configuration_starts(self):
         result = load('django_online_shop.wsgi', DEBUG='False', SECRET_KEY=GOOD_KEY, ALLOWED_HOSTS='shop.example.com',
                       PAYMENT_GATEWAY='orders.gateways.SslcommerzGateway', SSLCOMMERZ_STORE_ID='shop',
-                      SSLCOMMERZ_STORE_PASSWORD='secret', SSLCOMMERZ_SANDBOX='False')
+                      SSLCOMMERZ_STORE_PASSWORD='secret', SSLCOMMERZ_SANDBOX='False',
+                      EMAIL_URL='smtp+tls://shop:secret@smtp.example.com:587')
 
         assert result.returncode == 0, result.stderr

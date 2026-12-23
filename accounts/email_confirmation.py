@@ -38,7 +38,8 @@ def confirm(token):
             user, email = _read(token, lock=True)
             if user is not None:
                 user.email = email
-                user.save(update_fields=['email'])
+                user.email_confirmed = True
+                user.save(update_fields=['email', 'email_confirmed'])
             return user
     except IntegrityError:   # another account took the address after the link was sent
         return None

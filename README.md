@@ -156,6 +156,11 @@ twenty from one address across any emails, logging in is locked for 15
 minutes. The admin's login page shares the same count. Counts are kept in the
 database, so they hold across every server process and survive a restart.
 
+New customers get a link by email and open it before their first order, so nobody
+can order, or hold stock, with an address that isn't theirs. Everything else works
+straight away. Staff can tick "email confirmed" on a customer in the admin, and
+`REQUIRE_CONFIRMED_EMAIL=False` turns the rule off.
+
 The email address decides who can reset the password, so changing it takes the
 current password and a link sent to the new address, and the old address is
 told. The owner is also emailed whenever the password changes.
@@ -208,7 +213,7 @@ The shop sends:
 
 * a password reset link, when asked for, which works for an hour
 * a notice when an account's password or email address is changed
-* a link to confirm a new email address
+* a link to confirm an email address, after signing up or changing it
 * a receipt, when an order is paid (or a free order is confirmed)
 * a shipping notice, when staff mark an order shipped
 
@@ -271,7 +276,8 @@ Copy `.env.example` to `.env` to override any of them:
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma separated. `*` is refused once `DEBUG` is off. |
 | `DATABASE_URL` | local SQLite file | e.g. `postgres://user:pass@host:5432/db`. |
 | `CURRENCY_CODE` / `CURRENCY_SYMBOL` | `BDT` / `৳` | What the gateway charges in, and what pages show. |
-| `EMAIL_URL` | print to console | e.g. `smtp+tls://user:pass@smtp.example.com:587`. |
+| `EMAIL_URL` | print to console | e.g. `smtp+tls://user:pass@smtp.example.com:587`. Must be set once `DEBUG` is off. |
+| `REQUIRE_CONFIRMED_EMAIL` | `True` | New customers confirm their email address before their first order. |
 | `DEFAULT_FROM_EMAIL` | `Online Shop <noreply@localhost>` | Sender of the shop's emails. |
 | `TIME_ZONE` | `Asia/Dhaka` | Zone for dates shown to people; the database stores UTC. |
 | `LOG_LEVEL` | `INFO` | How much the shop's own code logs. |
@@ -288,8 +294,8 @@ Copy `.env.example` to `.env` to override any of them:
 
 The defaults suit your own machine, not the internet, so with `DEBUG` off the
 shop **refuses to start** and says what to fix if the secret key is missing or
-public, every host is allowed, or payments are only pretend. gunicorn also
-refuses to run with `DEBUG` on.
+public, every host is allowed, payments are only pretend, or email is not set up.
+gunicorn also refuses to run with `DEBUG` on.
 
 Before deploying, confirm the configuration with:
 
@@ -301,12 +307,14 @@ python manage.py check --deploy
 
 ### With Docker
 
-First put these two lines in a `.env` file (`.env.example` says how to make the
-key). The second one allows the pretend payment page, for trying the shop out:
+First put these lines in a `.env` file (`.env.example` says how to make the key).
+The last two are for trying the shop out: they allow the pretend payment page,
+and print emails in the log (`docker compose logs web`) instead of sending them.
 
 ```shell
 SECRET_KEY=your-own-long-random-key
 ALLOW_TEST_PAYMENTS=True
+EMAIL_URL=consolemail://
 ```
 
 `docker compose up --build` then starts the shop under gunicorn with a PostgreSQL
@@ -321,13 +329,14 @@ docker compose exec web python manage.py createsuperuser
 `docker-compose.yml` runs with `DEBUG` off but `SECURE_SSL=False`, so it works
 over plain http on your own machine. On a real server, set `SECRET_KEY`,
 `ALLOWED_HOSTS`, `POSTGRES_PASSWORD`, `SECURE_SSL=True` and the payment settings
-in `.env`, leave `ALLOW_TEST_PAYMENTS` out, and put it behind HTTPS.
+in `.env`, point `EMAIL_URL` at a mail server, leave `ALLOW_TEST_PAYMENTS` out,
+and put it behind HTTPS.
 
 ### On a server or a hosting platform
 
 1. Install `requirements.txt` (it includes gunicorn and the PostgreSQL driver).
-2. Set at least `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `DATABASE_URL`
-   and the [payment settings](#sslcommerz). If the host ends HTTPS for you (Render, Railway, nginx), also
+2. Set at least `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `DATABASE_URL`,
+   [`EMAIL_URL`](#email) and the [payment settings](#sslcommerz). If the host ends HTTPS for you (Render, Railway, nginx), also
    set `BEHIND_HTTPS_PROXY=True` and `CSRF_TRUSTED_ORIGINS`.
 3. On each deploy:
 

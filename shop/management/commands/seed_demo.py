@@ -101,15 +101,16 @@ class Command(BaseCommand):
         """Create the two accounts if they are missing. Returns the passwords to print."""
         return (
             self._create_user(User.objects.create_superuser, 'admin@example.com', 'Demo Admin', '0000000000'),
-            self._create_user(User.objects.create_user, 'customer@example.com', 'Demo Customer', '0000000001'),
+            self._create_user(User.objects.create_user, 'customer@example.com', 'Demo Customer', '0000000001',
+                              email_confirmed=True),
         )
 
     @staticmethod
-    def _create_user(create, email, full_name, phone_number):
+    def _create_user(create, email, full_name, phone_number, **extra):
         if User.objects.filter(email=email).exists():
             return '(unchanged)'
         password = DEMO_PASSWORD if settings.DEBUG else get_random_string(20)
-        create(email=email, full_name=full_name, phone_number=phone_number, password=password)
+        create(email=email, full_name=full_name, phone_number=phone_number, password=password, **extra)
         return password
 
     def _fill_customer_account(self):
