@@ -20,6 +20,12 @@ def clear_cache():
 
 
 @pytest.fixture(autouse=True)
+def quick_password_hashing(settings):
+    """Real hashing is slow on purpose, which made the suite spend most of its time on it. Tests only."""
+    settings.PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+
+@pytest.fixture(autouse=True)
 def plain_static_storage(settings):
     """Tests run with DEBUG off but never run collectstatic, so skip the hashed-name manifest."""
     settings.STORAGES = {**settings.STORAGES, 'staticfiles': {
