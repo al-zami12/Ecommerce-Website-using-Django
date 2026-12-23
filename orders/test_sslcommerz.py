@@ -5,6 +5,7 @@ replaced with fakes that record what was sent and return canned answers in the
 shape SSLCOMMERZ's API uses.
 """
 
+import logging
 from decimal import Decimal
 
 import pytest
@@ -13,6 +14,7 @@ from django.urls import reverse
 
 from orders import gateways
 from orders.models import Order, OrderItem, Payment
+from orders.views import PAYMENTS_STARTED
 
 STORE_ID = 'teststore01'
 STORE_PASSWORD = 'teststore01@ssl'
@@ -79,6 +81,11 @@ def valid_answer(payment, **overrides):
     return answer
 
 
+def come_back(client, val_id='VAL1'):
+    """The customer returns from SSLCOMMERZ, which adds the two ids to the address."""
+    return client.get(reverse('orders:verify'), {'val_id': val_id, 'tran_id': Payment.objects.get().token})
+
+
 class TestStart:
     def test_redirects_to_the_hosted_payment_page(self, client, user, order, fake_api):
         response = start_payment(client, user, order)
@@ -141,7 +148,7 @@ class TestVerify:
         payment = Payment.objects.get()
         fake_api.validation = valid_answer(payment)
 
-        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        come_back(client)
 
         order.refresh_from_db()
         payment.refresh_from_db()
@@ -153,7 +160,7 @@ class TestVerify:
         start_payment(client, user, order)
         fake_api.validation = valid_answer(Payment.objects.get())
 
-        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        come_back(client)
 
         url, params = fake_api.gets[0]
         assert url == 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php'
@@ -180,7 +187,7 @@ class TestVerify:
         start_payment(client, user, order)
         fake_api.validation = valid_answer(Payment.objects.get(), **override)
 
-        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        come_back(client)
 
         order.refresh_from_db()
         assert not order.is_paid
@@ -189,7 +196,7 @@ class TestVerify:
         start_payment(client, user, order)
         fake_api.validation_error = True
 
-        response = client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        response = come_back(client)
 
         order.refresh_from_db()
         assert response.status_code == 302
@@ -200,7 +207,7 @@ class TestVerify:
         fake_api.validation = valid_answer(Payment.objects.get())
 
         client.force_login(other_user)
-        response = client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        response = come_back(client)
 
         order.refresh_from_db()
         assert response.status_code == 404
@@ -210,8 +217,8 @@ class TestVerify:
         start_payment(client, user, order)
         fake_api.validation = valid_answer(Payment.objects.get())
 
-        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
-        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        come_back(client)
+        come_back(client)
 
         order.refresh_from_db()
         assert order.is_paid
@@ -223,7 +230,7 @@ class TestVerify:
         assert payment.amount == Decimal('39.98')
         fake_api.validation = valid_answer(payment, amount='39.980')
 
-        client.get(reverse('orders:verify'), {'val_id': 'VAL1'})
+        come_back(client)
 
         order.refresh_from_db()
         assert order.is_paid
@@ -254,9 +261,12 @@ class TestDeliveryAddress:
 
 @pytest.mark.django_db
 class TestIpn:
-    def ipn(self, val_id='VAL-1'):
+    def ipn(self, val_id='VAL-1', tran_id=None):
         # A fresh client: the IPN comes from SSLCOMMERZ's server, with no session.
-        return Client(enforce_csrf_checks=True).post(reverse('orders:sslcommerz_ipn'), {'val_id': val_id})
+        if tran_id is None:
+            tran_id = Payment.objects.values_list('token', flat=True).first() or 'none'
+        return Client(enforce_csrf_checks=True).post(reverse('orders:sslcommerz_ipn'),
+                                                     {'val_id': val_id, 'tran_id': tran_id})
 
     def started(self, client, user, order):
         start_payment(client, user, order)
@@ -288,7 +298,7 @@ class TestIpn:
         fake_api.validation = valid_answer(self.started(client, user, order))
         self.ipn()
 
-        response = client.get(reverse('orders:verify'), {'val_id': 'VAL-1'})
+        response = come_back(client, 'VAL-1')
 
         assert response.status_code == 302
         assert Payment.objects.get(order=order).status == Payment.Status.PAID
@@ -297,3 +307,62 @@ class TestIpn:
         settings.PAYMENT_GATEWAY = 'orders.gateways.FakeGateway'
 
         assert self.ipn().status_code == 404
+
+
+@pytest.mark.django_db
+class TestFlooding:
+    """Every check asks SSLCOMMERZ and keeps a server process waiting, so strangers must not trigger them."""
+
+    def test_a_made_up_notification_never_reaches_sslcommerz(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+
+        response = TestIpn().ipn(tran_id='made-up')
+
+        assert response.content == b'IGNORED'
+        assert fake_api.gets == []
+
+    def test_one_payment_can_only_be_checked_so_often(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        fake_api.validation = {'status': 'INVALID_TRANSACTION'}
+
+        for n in range(gateways.CHECKS_PER_PAYMENT.times + 5):
+            TestIpn().ipn(val_id=f'V{n}')
+
+        assert len(fake_api.gets) == gateways.CHECKS_PER_PAYMENT.times
+
+    def test_a_payment_already_confirmed_is_not_checked_again(self, client, user, order, fake_api):
+        start_payment(client, user, order)
+        fake_api.validation = valid_answer(Payment.objects.get())
+        TestIpn().ipn()
+
+        assert TestIpn().ipn().content == b'OK'
+        come_back(client)
+
+        assert len(fake_api.gets) == 1
+
+    def test_the_answer_must_be_about_the_same_payment(self, client, user, order, fake_api):
+        """A val_id from a cheaper, already paid order must not pay for this one."""
+        start_payment(client, user, order)
+        paid = Payment.objects.get()
+        second = Payment.objects.create(order=order, amount=paid.amount, token='second-attempt')
+        fake_api.validation = valid_answer(paid)
+
+        TestIpn().ipn(tran_id=second.token)
+
+        order.refresh_from_db()
+        assert not order.is_paid
+
+    def test_a_customer_cannot_start_payments_without_end(self, client, user, order, fake_api):
+        for _ in range(PAYMENTS_STARTED.times + 3):
+            start_payment(client, user, order)
+
+        assert len(fake_api.posts) == PAYMENTS_STARTED.times
+
+    def test_a_slow_gateway_does_not_hold_a_server_process_for_long(self):
+        assert gateways.HTTP_TIMEOUT <= 10
+
+    def test_a_made_up_id_cannot_forge_log_lines(self, client, fake_api, caplog):
+        with caplog.at_level(logging.INFO, logger='orders'):
+            TestIpn().ipn(tran_id='x\n2026-01-01 INFO orders: Order 7 paid')
+
+        assert caplog.messages and not any('\n' in message for message in caplog.messages)

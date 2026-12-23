@@ -39,6 +39,7 @@ from shop.models import Product
 logger = logging.getLogger(__name__)
 
 WRONG_COUPONS = Limit('coupon', 10, timedelta(hours=1))
+PAYMENTS_STARTED = Limit('payment-start', 20, timedelta(hours=1))
 
 
 def _checkout_initial(request):
@@ -193,6 +194,10 @@ def payment(request, order_id):
         messages.success(request, 'Nothing to pay: your order is confirmed.', 'success')
         return redirect('orders:detail', order.id)
 
+    if not PAYMENTS_STARTED.hit(request.user.pk):
+        messages.error(request, 'You have started many payments. Please try again in an hour.', 'danger')
+        return redirect('orders:detail', order.id)
+
     callback_url = request.build_absolute_uri(reverse('orders:verify'))
     try:
         return redirect(get_gateway().start(order, callback_url))
@@ -222,16 +227,18 @@ def sslcommerz_ipn(request):
     """SSLCOMMERZ's server-to-server payment notification (IPN).
 
     Arrives without a customer session, so there is no ownership check here:
-    the val_id is re-validated with SSLCOMMERZ's API and must match a stored
-    Payment, which is what makes it safe. Whichever of this and the browser's
+    it must name a stored Payment, and the val_id is re-validated with
+    SSLCOMMERZ's API, which is what makes it safe. Whichever of this and the browser's
     return arrives first marks the order paid; the other changes nothing.
     """
     gateway = get_gateway()
     if not hasattr(gateway, 'validate'):
         raise Http404
-    result = gateway.validate(request.POST.get('val_id', ''))
+    tran_id = request.POST.get('tran_id', '')
+    result = gateway.validate(request.POST.get('val_id', ''), tran_id)
     if not result.success:
-        logger.warning('IPN not accepted for tran_id %s: %s', request.POST.get('tran_id', ''), result.message)
+        # %r, and cut short: this text comes from whoever sent the request.
+        logger.warning('IPN not accepted for tran_id %.80r: %s', tran_id, result.message)
         return HttpResponse('IGNORED')
     order, outcome = confirm_payment(result.payment, result.reference)
     logger.info('IPN for order %s: %s.', order.id, outcome.value)

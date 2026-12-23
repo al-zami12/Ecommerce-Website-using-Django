@@ -423,7 +423,9 @@ amount and currency against the stored attempt before marking the order paid.
 
 SSLCOMMERZ also notifies `/orders/sslcommerz/ipn/` directly, server to server,
 so a payment still counts if the customer closes the tab before being sent
-back. The notification is believed only after the same validation API call.
+back. The notification is believed only after the same validation API call,
+and that call is made only for a payment the shop really started, at most 10 times
+an hour each, so strangers can't keep the shop busy with made-up notifications.
 The address is sent with each payment, so there's nothing to set up in the
 SSLCOMMERZ panel, but it must be reachable from the internet. The tests in
 `orders/test_sslcommerz.py` fake the API, so they need no credentials.

@@ -15,6 +15,7 @@ Select an implementation with the PAYMENT_GATEWAY setting.
 
 import json
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
 from urllib.error import URLError
@@ -29,6 +30,7 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.module_loading import import_string
 
+from accounts.limits import Limit
 from orders.models import Order, Payment
 
 FAKE_GATEWAY_SALT = 'orders.fake-gateway'
@@ -36,7 +38,10 @@ FAKE_GATEWAY_MAX_AGE = 60 * 30
 
 SSLCOMMERZ_SANDBOX_URL = 'https://sandbox.sslcommerz.com'
 SSLCOMMERZ_LIVE_URL = 'https://securepay.sslcommerz.com'
-HTTP_TIMEOUT = 30
+# Each call to SSLCOMMERZ keeps one of the few server processes waiting, so
+# calls are kept short, and strangers cannot cause them: see validate().
+HTTP_TIMEOUT = 10
+CHECKS_PER_PAYMENT = Limit('payment-check', 10, timedelta(hours=1))
 
 
 class GatewayError(Exception):
@@ -158,19 +163,31 @@ class SslcommerzGateway:
         return data['GatewayPageURL']
 
     def verify(self, request: HttpRequest) -> PaymentResult:
-        return self.validate(request.GET.get('val_id', ''))
+        return self.validate(request.GET.get('val_id', ''), request.GET.get('tran_id', ''))
 
-    def validate(self, val_id: str) -> PaymentResult:
+    def validate(self, val_id: str, tran_id: str) -> PaymentResult:
         """Ask SSLCOMMERZ's validation API about `val_id`; trust nothing else.
 
         Shared by the customer's return (verify) and the IPN, which both carry
         a val_id but nothing either of them says is believed until the API
         confirms it and it matches the stored Payment.
+
+        `tran_id` is our own Payment token, which SSLCOMMERZ sends back. It
+        proves nothing, but it cannot be guessed, so requests without a real
+        one are turned away here instead of making the shop call SSLCOMMERZ.
         """
         # SSLCOMMERZ only issues a val_id for a completed payment, so a missing
         # one means the customer cancelled or the payment failed.
         if not val_id:
             return PaymentResult(success=False, message='Payment was cancelled or failed.')
+
+        payment = Payment.objects.filter(token=tran_id).select_related('order').first()
+        if payment is None:
+            return PaymentResult(success=False, message='Unknown payment.')
+        if payment.status == Payment.Status.PAID:   # already checked, with the same answer
+            return PaymentResult(success=True, payment=payment, reference=payment.reference)
+        if not CHECKS_PER_PAYMENT.hit(payment.token):
+            return PaymentResult(success=False, message='This payment was checked too often. Please wait an hour.')
 
         try:
             data = _get_json(f'{self._base_url()}/validator/api/validationserverAPI.php', {
@@ -185,9 +202,8 @@ class SslcommerzGateway:
         if data.get('status') not in ('VALID', 'VALIDATED'):
             return PaymentResult(success=False, message='The payment gateway did not validate this payment.')
 
-        # The transaction id comes from the validation response, not the callback.
-        payment = Payment.objects.filter(token=data.get('tran_id', '')).select_related('order').first()
-        if payment is None:
+        # The val_id must belong to this payment, not to another one that was paid.
+        if data.get('tran_id') != payment.token:
             return PaymentResult(success=False, message='Unknown payment.')
 
         try:
