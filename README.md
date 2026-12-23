@@ -115,6 +115,10 @@ a home address, a Visa card and a bKash wallet, two wishlist items and a review.
 The command is idempotent: running it again resets the demo products and is
 otherwise harmless.
 
+Those passwords are public, so `seed_demo` refuses to run with `DEBUG` off. On a
+demo server, `seed_demo --force` gives the accounts random passwords instead and
+prints them once.
+
 To create your own admin instead:
 
 ```shell
@@ -298,7 +302,7 @@ database, on http://localhost:8000/. The container migrates the database when
 it starts, and uploaded images live on a Docker volume. Then:
 
 ```shell
-docker compose exec web python manage.py seed_demo         # optional demo shop
+docker compose exec web python manage.py seed_demo --force   # optional demo shop, prints its passwords
 docker compose exec web python manage.py createsuperuser
 ```
 

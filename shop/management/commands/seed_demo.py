@@ -3,14 +3,19 @@
 Idempotent: every row is looked up by a natural key first, so running it twice
 changes nothing. The six demo products are reset to the values below each time,
 and their images are drawn by shop.demo_images rather than stored in git.
+
+It is meant for your own machine. DEMO_PASSWORD is public, so with DEBUG off the
+command refuses to run; --force overrides that and makes up new passwords.
 """
 
 from datetime import timedelta
 from decimal import Decimal
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
 from accounts.models import Address, PaymentMethod, User, WishlistItem
 from orders.models import Coupon
@@ -35,23 +40,30 @@ PRODUCTS = [
 # Units on hand per product, in PRODUCTS order: one sold out, one nearly.
 DEMO_STOCK = [12, 3, 25, 0, 40, 8]
 
-DEMO_PASSWORD = 'demo-pass-4321'
+DEMO_PASSWORD = 'demo-pass-4321'   # also in README.md
 
 
 class Command(BaseCommand):
     help = 'Create demo categories, products, users and a coupon.'
 
-    def handle(self, *args, **options):
+    def add_arguments(self, parser):
+        parser.add_argument('--force', action='store_true',
+                            help='Run even with DEBUG off, giving new accounts random passwords.')
+
+    def handle(self, *args, force=False, **options):
+        if not settings.DEBUG and not force:
+            raise CommandError('DEBUG is off, so this may be a live shop. seed_demo adds demo products, a coupon and '
+                               'an admin account. If that is really what you want, run it again with --force.')
         with transaction.atomic():
             subcategories = self._create_categories()
             self._create_products(subcategories)
-            self._create_users()
+            admin_password, customer_password = self._create_users()
             self._create_coupon()
             self._fill_customer_account()
 
         self.stdout.write(self.style.SUCCESS('Demo data ready.'))
-        self.stdout.write(f'  admin:    admin@example.com / {DEMO_PASSWORD}')
-        self.stdout.write(f'  customer: customer@example.com / {DEMO_PASSWORD}')
+        self.stdout.write(f'  admin:    admin@example.com / {admin_password}')
+        self.stdout.write(f'  customer: customer@example.com / {customer_password}')
         self.stdout.write('  coupon:   WELCOME10 (10% off)')
 
     def _create_categories(self):
@@ -86,20 +98,19 @@ class Command(BaseCommand):
             product.category.set([subcategories[category_slug]])
 
     def _create_users(self):
-        if not User.objects.filter(email='admin@example.com').exists():
-            User.objects.create_superuser(
-                email='admin@example.com',
-                full_name='Demo Admin',
-                phone_number='0000000000',
-                password=DEMO_PASSWORD,
-            )
-        if not User.objects.filter(email='customer@example.com').exists():
-            User.objects.create_user(
-                email='customer@example.com',
-                full_name='Demo Customer',
-                phone_number='0000000001',
-                password=DEMO_PASSWORD,
-            )
+        """Create the two accounts if they are missing. Returns the passwords to print."""
+        return (
+            self._create_user(User.objects.create_superuser, 'admin@example.com', 'Demo Admin', '0000000000'),
+            self._create_user(User.objects.create_user, 'customer@example.com', 'Demo Customer', '0000000001'),
+        )
+
+    @staticmethod
+    def _create_user(create, email, full_name, phone_number):
+        if User.objects.filter(email=email).exists():
+            return '(unchanged)'
+        password = DEMO_PASSWORD if settings.DEBUG else get_random_string(20)
+        create(email=email, full_name=full_name, phone_number=phone_number, password=password)
+        return password
 
     def _fill_customer_account(self):
         """Give the demo customer something on every page of their account."""

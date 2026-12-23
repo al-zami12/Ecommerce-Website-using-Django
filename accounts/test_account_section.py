@@ -445,6 +445,10 @@ class TestMyReviews:
 # --------------------------------------------------------------------- demo data
 
 class TestSeedDemo:
+    @pytest.fixture(autouse=True)
+    def on_a_development_machine(self, settings):
+        settings.DEBUG = True   # with it off, seed_demo refuses: see shop/test_seed_demo_safety.py
+
     def test_gives_the_demo_customer_a_full_account(self, db):
         call_command('seed_demo', stdout=io.StringIO())
         customer = User.objects.get(email='customer@example.com')
